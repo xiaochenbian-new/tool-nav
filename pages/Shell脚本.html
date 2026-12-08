@@ -598,25 +598,38 @@ function generateScript() {
                     scriptContent += `# ========== 模型 ${modelId} ==========\n`;
                     scriptContent += `# 配置目录: ${configDir || '(当前目录)'}\n\n`;
 
-                    // awk 程序体：精确匹配「key=」（比较第一个 = 前的字段），值取第一个 = 后全部（值可含 =）
+                    // awk 程序体：提取第一个 = 前的字段并去首尾空白后再比较，兼容「key = value」（等号两侧空格）
+                    // 与行首缩进；值取第一个 = 后全部并去首尾空白（值可含 =）
                     // 覆盖模式：整行替换为 key=value；追加模式：空值直接赋值、末尾已有分隔符则直接拼、否则加分隔符再拼
                     const AWK_REPLACE_BODY = [
                         '{',
                         '  eq = index($0, "=")',
-                        '  if (eq > 0 && substr($0, 1, eq-1) == k) { print k "=" v; found = 1 } else { print }',
+                        '  if (eq > 0) {',
+                        '    key = substr($0, 1, eq-1)',
+                        '    gsub(/^[[:space:]]+|[[:space:]]+$/, "", key)',
+                        '    if (key == k) { print k "=" v; found = 1; next }',
+                        '  }',
+                        '  print',
                         '}',
                         'END { if (!found) print k "=" v }',
                     ].join("\n");
                     const AWK_APPEND_BODY = [
                         '{',
                         '  eq = index($0, "=")',
-                        '  if (eq > 0 && substr($0, 1, eq-1) == k) {',
-                        '    cur = substr($0, eq+1)',
-                        '    if (cur == "") print k "=" v',
-                        '    else if (s != "" && substr(cur, length(cur)-length(s)+1) == s) print $0 v',
-                        '    else print $0 s v',
-                        '    found = 1',
-                        '  } else { print }',
+                        '  if (eq > 0) {',
+                        '    key = substr($0, 1, eq-1)',
+                        '    gsub(/^[[:space:]]+|[[:space:]]+$/, "", key)',
+                        '    if (key == k) {',
+                        '      cur = substr($0, eq+1)',
+                        '      gsub(/^[[:space:]]+|[[:space:]]+$/, "", cur)',
+                        '      if (cur == "") print k "=" v',
+                        '      else if (s != "" && substr(cur, length(cur)-length(s)+1) == s) print k "=" cur v',
+                        '      else print k "=" cur s v',
+                        '      found = 1',
+                        '      next',
+                        '    }',
+                        '  }',
+                        '  print',
                         '}',
                         'END { if (!found) print k "=" v }',
                     ].join("\n");
@@ -636,7 +649,7 @@ function generateScript() {
                             const tmpQ = shellSingleQuote(file + ".tmp");
                             scriptContent += `# [配置项] ${key} = ${value}  ——  ${modeLabel}\n`;
                             scriptContent += `#   目标文件: ${file}\n`;
-                            scriptContent += `awk ${vars} ${awkProg} ${fileQ} > ${tmpQ} && mv ${tmpQ} ${fileQ}\n\n`;
+                            scriptContent += `awk ${vars} ${awkProg} ${fileQ} > ${tmpQ} && cat ${tmpQ} > ${fileQ} && rm -f ${tmpQ}\n\n`;
                         });
                     });
 
