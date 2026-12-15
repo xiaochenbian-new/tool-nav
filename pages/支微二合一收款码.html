@@ -1,0 +1,2050 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>支微二合一收款码</title>
+    <link rel="stylesheet" href="libs/tool-help-btn.css" />
+    <script src="libs/tool-copy.js"></script>
+    <script src="libs/qrcode-lib.bundle.js"></script>
+    <script src="libs/jsqr.bundle.js"></script>
+    <style>
+        * { box-sizing: border-box; }
+        :root {
+            --bg: #f2f6fc;
+            --card: #ffffff;
+            --primary: #2f6bff;
+            --primary-2: #5b8dff;
+            --wx: #07c160;
+            --ali: #1677ff;
+            --border: #dfe8f8;
+            --text: #1c2740;
+            --muted: #6b7c96;
+            --shadow: 0 10px 28px rgba(36, 90, 190, 0.10);
+        }
+        html, body { height: 100%; }
+        body {
+            margin: 0;
+            font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+            color: var(--text);
+            background: var(--bg);
+        }
+        button, input { font-family: inherit; }
+        .page {
+            height: 100vh;
+            overflow-y: auto;
+            overflow-x: hidden;
+            background:
+                radial-gradient(circle at 8% 0%, rgba(7, 193, 96, 0.07), transparent 34%),
+                radial-gradient(circle at 100% 4%, rgba(22, 119, 255, 0.09), transparent 38%),
+                var(--bg);
+        }
+        .page::-webkit-scrollbar { width: 8px; }
+        .page::-webkit-scrollbar-thumb { background: #cbd8ee; border-radius: 8px; }
+        .shell {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 20px 22px 40px;
+        }
+        .hero {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap;
+            margin-bottom: 16px;
+        }
+        .hero-logo {
+            width: 52px;
+            height: 52px;
+            flex: 0 0 52px;
+            border-radius: 16px;
+            background: #fff;
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .hero-text { flex: 1 1 320px; min-width: 0; }
+        .hero-text h1 {
+            margin: 0;
+            font-size: 22px;
+            line-height: 1.3;
+            letter-spacing: .3px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .tag-new {
+            font-size: 11px;
+            font-weight: 600;
+            color: #0b6b3a;
+            background: #e4f8ed;
+            border: 1px solid #b9ebd0;
+            border-radius: 999px;
+            padding: 1px 8px;
+        }
+        .hero-text p {
+            margin: 5px 0 0;
+            font-size: 13px;
+            line-height: 1.55;
+            color: var(--muted);
+        }
+        .hero-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .btn {
+            border: 1px solid transparent;
+            border-radius: 10px;
+            padding: 9px 15px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform .08s ease, box-shadow .15s ease, background .15s ease;
+            white-space: nowrap;
+            line-height: 1.2;
+        }
+        .btn:active:not(:disabled) { transform: translateY(1px); }
+        .btn:disabled { opacity: .55; cursor: not-allowed; }
+        .btn.primary {
+            color: #fff;
+            background: linear-gradient(135deg, #2f6bff, #4d86ff);
+            box-shadow: 0 6px 16px rgba(47, 107, 255, 0.28);
+        }
+        .btn.primary:hover:not(:disabled) { box-shadow: 0 8px 20px rgba(47, 107, 255, 0.36); }
+        .btn.ghost {
+            color: #2d3f5f;
+            background: #fff;
+            border-color: #d5e1f6;
+        }
+        .btn.ghost:hover:not(:disabled) { border-color: #adc5f5; background: #f7faff; }
+        .btn.danger-ghost { color: #c24141; }
+        .btn.small { padding: 8px 12px; border-radius: 9px; font-size: 12px; }
+        .layout {
+            display: grid;
+            grid-template-columns: minmax(0, 470px) minmax(0, 1fr);
+            gap: 16px;
+            align-items: start;
+        }
+        .left { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+        .right {
+            position: sticky;
+            top: 14px;
+            min-width: 0;
+        }
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            box-shadow: var(--shadow);
+            padding: 15px 15px 16px;
+            min-width: 0;
+        }
+        .card-head {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 12px;
+        }
+        .card-head h2 {
+            margin: 0;
+            font-size: 14px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            letter-spacing: .2px;
+        }
+        .step {
+            width: 22px;
+            height: 22px;
+            border-radius: 7px;
+            background: linear-gradient(135deg, #e9f7ef, #e7f0ff);
+            border: 1px solid #d3e6f7;
+            color: #2563eb;
+            font-size: 12px;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex: 0 0 22px;
+        }
+        .muted { font-size: 12px; color: var(--muted); font-weight: 400; }
+        .code-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        .code-box {
+            min-width: 0;
+            border: 1px solid #e2eaf8;
+            border-radius: 12px;
+            background: #fbfdff;
+            padding: 9px;
+            transition: border-color .15s ease, box-shadow .15s ease;
+        }
+        .code-box:focus-within { border-color: #b8cdf8; box-shadow: 0 0 0 3px rgba(47, 107, 255, 0.08); }
+        .provider-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            margin-bottom: 7px;
+            min-height: 24px;
+        }
+        .provider-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 12px;
+            font-weight: 700;
+            min-width: 0;
+            white-space: nowrap;
+        }
+        .provider-badge svg { flex: 0 0 auto; display: block; }
+        .provider-badge.wx { color: #078d48; }
+        .provider-badge.ali { color: #1466e8; }
+        .status-dot {
+            font-size: 11px;
+            line-height: 1;
+            padding: 4px 7px;
+            border-radius: 999px;
+            color: #7a8aa3;
+            background: #eef3fa;
+            white-space: nowrap;
+            flex: 0 0 auto;
+        }
+        .status-dot.ok { color: #067647; background: #e3f7ed; }
+        .status-dot.warn { color: #a15c00; background: #fff3df; }
+        .status-dot.err { color: #b42318; background: #fde8e6; }
+        .status-dot.busy { color: #1d5fd6; background: #e8f0ff; }
+        .drop {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 118px;
+            border: 1.5px dashed #c6d6f2;
+            border-radius: 10px;
+            background: #fff;
+            cursor: pointer;
+            overflow: hidden;
+            transition: border-color .15s ease, background .15s ease;
+        }
+        .drop:hover, .drop.dragover { border-color: #5b8dff; background: #f5f9ff; }
+        .drop.error { border-color: #f0a7a1; background: #fff7f6; }
+        .drop img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            padding: 5px;
+            background: #fff;
+            display: block;
+        }
+        .drop-empty {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            padding: 8px;
+            text-align: center;
+            color: #5e7190;
+            font-size: 12px;
+            line-height: 1.35;
+        }
+        .drop-empty svg { color: #8fa8d8; }
+        .drop-empty small { color: #94a3b8; font-size: 10px; }
+        .drop-mask {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            padding: 4px 0;
+            font-size: 11px;
+            text-align: center;
+            color: #fff;
+            background: rgba(25, 40, 70, 0.62);
+            opacity: 0;
+            transition: opacity .15s ease;
+            pointer-events: none;
+        }
+        .drop.has-image:hover .drop-mask { opacity: 1; }
+        .code-input {
+            width: 100%;
+            margin-top: 7px;
+            border: 1px solid #d6e1f4;
+            border-radius: 8px;
+            padding: 7px 8px;
+            font-size: 11px;
+            line-height: 1.4;
+            color: #263a5c;
+            background: #fff;
+            outline: none;
+            font-family: Consolas, "Courier New", monospace;
+            text-overflow: ellipsis;
+        }
+        .code-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(47, 107, 255, 0.12); }
+        .code-hint {
+            text-wrap: balance;
+            margin-top: 5px;
+            font-size: 10.5px;
+            line-height: 1.45;
+            color: #8b9ab0;
+            min-height: 15px;
+            word-break: break-all;
+        }
+        .code-hint.warn { color: #a15c00; }
+        .paste-row {
+            margin-top: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .mini-link {
+            border: 0;
+            background: none;
+            color: #2f6bff;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            padding: 2px 0;
+            text-decoration: none;
+        }
+        .mini-link:hover { text-decoration: underline; }
+        .tip { font-size: 11px; color: #93a1b5; }
+        .skin-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 9px;
+        }
+        .skin-option { display: block; cursor: pointer; min-width: 0; }
+        .skin-option input {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            opacity: 0;
+            pointer-events: none;
+        }
+        .skin-card {
+            display: block;
+            border: 1.5px solid #e0e9f7;
+            border-radius: 12px;
+            padding: 6px;
+            background: #fff;
+            transition: border-color .15s ease, box-shadow .15s ease, transform .08s ease;
+        }
+        .skin-option:hover .skin-card { border-color: #b9cdf5; }
+        .skin-option input:checked + .skin-card {
+            border-color: #2f6bff;
+            box-shadow: 0 0 0 3px rgba(47, 107, 255, 0.14), 0 6px 14px rgba(47, 107, 255, 0.12);
+        }
+        .skin-option input:focus-visible + .skin-card { outline: 2px solid #2f6bff; outline-offset: 2px; }
+        .skin-swatch {
+            position: relative;
+            display: block;
+            height: 78px;
+            border-radius: 8px;
+            overflow: hidden;
+            padding: 6px;
+        }
+        .mini-qr {
+            position: absolute;
+            left: 50%;
+            top: 52%;
+            transform: translate(-50%, -50%);
+            width: 34px;
+            height: 34px;
+            border-radius: 6px;
+            background: #fff;
+            padding: 4px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
+        }
+        .mini-qr svg { display: block; width: 100%; height: 100%; }
+        .mini-badges {
+            position: absolute;
+            left: 4px;
+            right: 4px;
+            top: 4px;
+            display: flex;
+            justify-content: space-between;
+            gap: 2px;
+        }
+        .mini-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 2px;
+            font-size: 8px;
+            line-height: 1;
+            font-weight: 700;
+            padding: 2px 4px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.94);
+            color: #1f2d3d;
+            white-space: nowrap;
+        }
+        .mini-pill i { width: 5px; height: 5px; border-radius: 50%; display: inline-block; }
+        .skin-meta {
+            display: block;
+            padding: 6px 2px 1px;
+            line-height: 1.35;
+        }
+        .skin-meta b { display: block; font-size: 12px; font-weight: 700; color: #26344d; }
+        .skin-meta small { display: block; font-size: 10px; color: #8d9bb0; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        .form-grid.one { grid-template-columns: 1fr; }
+        .form-grid label, .field-label {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #3c4d68;
+            min-width: 0;
+        }
+        .form-grid input {
+            width: 100%;
+            border: 1px solid #d5e1f5;
+            border-radius: 9px;
+            padding: 8px 10px;
+            font-size: 13px;
+            color: #22324d;
+            background: #fff;
+            outline: none;
+        }
+        .form-grid input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(47, 107, 255, 0.12); }
+        .inline-row { display: flex; gap: 8px; align-items: center; }
+        .inline-row input { flex: 1 1 auto; min-width: 0; }
+        .adv summary {
+            list-style: none;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 700;
+            color: #31425f;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            user-select: none;
+        }
+        .adv summary::-webkit-details-marker { display: none; }
+        .adv summary::before {
+            content: "";
+            width: 0;
+            height: 0;
+            border-left: 5px solid #7b8eab;
+            border-top: 4px solid transparent;
+            border-bottom: 4px solid transparent;
+            transition: transform .15s ease;
+        }
+        .adv[open] summary::before { transform: rotate(90deg); }
+        .adv-body { margin-top: 11px; display: flex; flex-direction: column; gap: 8px; }
+        .note {
+            margin: 0;
+            font-size: 11.5px;
+            line-height: 1.65;
+            color: #7a8aa3;
+        }
+        .note code {
+            font-family: Consolas, "Courier New", monospace;
+            background: #f0f5ff;
+            color: #2b5bd7;
+            border-radius: 4px;
+            padding: 1px 4px;
+            font-size: 11px;
+        }
+        .warn-box {
+            display: none;
+            border: 1px solid #f4d8a8;
+            background: #fff9ee;
+            color: #89560c;
+            border-radius: 9px;
+            padding: 8px 10px;
+            font-size: 11.5px;
+            line-height: 1.55;
+        }
+        .warn-box.show { display: block; }
+        .preview-card { padding-bottom: 16px; }
+        .preview-state {
+            margin-left: auto;
+            font-size: 11.5px;
+            line-height: 1;
+            padding: 5px 9px;
+            border-radius: 999px;
+            color: #6b7c96;
+            background: #eef3fb;
+            white-space: nowrap;
+        }
+        .preview-state.ok { color: #067647; background: #e3f7ed; }
+        .preview-state.error { color: #b42318; background: #fde8e6; }
+        .preview-state.busy { color: #1d5fd6; background: #e8f0ff; }
+        .poster-frame {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #f7f9fc;
+            border: 1px solid #e4ecf8;
+            border-radius: 14px;
+            padding: 10px;
+            min-height: 300px;
+        }
+        .poster-frame canvas {
+            display: block;
+            width: auto;
+            height: auto;
+            max-width: 100%;
+            max-height: 560px;
+            border-radius: 14px;
+            box-shadow: 0 12px 30px rgba(23, 42, 78, 0.18);
+            background: #fff;
+        }
+        .link-row {
+            display: flex;
+            gap: 7px;
+            align-items: center;
+            margin-top: 11px;
+        }
+        .link-row input {
+            flex: 1 1 auto;
+            min-width: 0;
+            border: 1px solid #dbe5f6;
+            border-radius: 9px;
+            padding: 8px 9px;
+            font-size: 11px;
+            color: #516481;
+            background: #f9fbff;
+            outline: none;
+            font-family: Consolas, "Courier New", monospace;
+            text-overflow: ellipsis;
+        }
+        .link-row input:focus { border-color: #9bb9f6; }
+        .preview-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px;
+        }
+        .preview-actions .btn { flex: 1 1 auto; text-align: center; }
+        .steps-note {
+            margin-top: 11px;
+            border-top: 1px dashed #e2eaf7;
+            padding-top: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            font-size: 11.5px;
+            line-height: 1.55;
+            color: #7587a1;
+        }
+        .steps-note b { color: #435674; font-weight: 600; }
+        .privacy {
+            display: flex;
+            align-items: flex-start;
+            gap: 6px;
+            font-size: 11.5px;
+            color: #8394ac;
+            line-height: 1.55;
+            margin-top: 2px;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+        .modal.visible { display: flex; }
+        .modal-backdrop { position: absolute; inset: 0; background: rgba(20, 32, 56, 0.45); }
+        .modal-dialog {
+            position: relative;
+            z-index: 1;
+            width: min(100%, 480px);
+            max-height: 86vh;
+            overflow-y: auto;
+            background: #fff;
+            border-radius: 16px;
+            box-shadow: 0 22px 60px rgba(20, 40, 80, 0.3);
+            padding: 18px 18px 16px;
+        }
+        .modal-dialog h3 {
+            margin: 0 0 8px;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .modal-close {
+            border: 0;
+            background: #f0f4fb;
+            color: #5a6c88;
+            width: 26px;
+            height: 26px;
+            border-radius: 8px;
+            font-size: 16px;
+            line-height: 1;
+            cursor: pointer;
+        }
+        .modal-body { font-size: 12.5px; line-height: 1.75; color: #465a78; }
+        .modal-body h4 { margin: 12px 0 4px; font-size: 13px; color: #1f2f4b; }
+        .modal-body ol, .modal-body ul { margin: 4px 0; padding-left: 18px; }
+        .modal-body li { margin: 2px 0; }
+        .modal-body .hl-wx { color: #078d48; font-weight: 700; }
+        .modal-body .hl-ali { color: #1466e8; font-weight: 700; }
+        .toast {
+            position: fixed;
+            left: 50%;
+            bottom: 26px;
+            transform: translateX(-50%) translateY(12px);
+            z-index: 60;
+            max-width: min(90vw, 420px);
+            padding: 8px 16px;
+            border-radius: 9px;
+            background: rgba(31, 42, 68, 0.93);
+            color: #fff;
+            font-size: 13px;
+            line-height: 1.4;
+            text-align: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity .18s ease, transform .18s ease;
+            box-shadow: 0 8px 24px rgba(36, 90, 190, 0.25);
+        }
+        .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+        @media (max-width: 980px) {
+            .layout { grid-template-columns: 1fr; }
+            .right { position: static; }
+            .poster-frame canvas { max-height: 460px; }
+            .shell { padding: 16px 14px 32px; }
+        }
+        @media (max-width: 520px) {
+            .code-grid { grid-template-columns: 1fr; }
+            .skin-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .form-grid { grid-template-columns: 1fr; }
+            .hero-actions { width: 100%; }
+            .hero-actions .btn { flex: 1 1 auto; }
+        }
+        @media print {
+            body { background: #fff !important; }
+            body * { visibility: hidden !important; }
+            .poster-frame, .poster-frame * { visibility: visible !important; }
+            .poster-frame {
+                position: fixed !important;
+                inset: 0 !important;
+                border: 0 !important;
+                background: #fff !important;
+                padding: 0 !important;
+            }
+            .poster-frame canvas { max-height: 100vh !important; max-width: 100vw !important; box-shadow: none !important; border-radius: 0 !important; }
+        }
+    </style>
+    <!-- 外壳注入：清除 body/根容器内边距 + 隐藏根滚动条，使工具内容宽度与导航栏一致（file:// 跨域下由页面自带） -->
+    <style id="tool-shell-flush">
+        body{padding:0!important;}
+        body>*{padding:0!important;margin:0!important;}
+        html::-webkit-scrollbar{width:0!important;height:0!important;}
+        html{scrollbar-width:none!important;}
+    </style>
+</head>
+<body>
+<div class="page">
+    <div class="shell">
+        <header class="hero">
+            <div class="hero-logo" aria-hidden="true">
+                <svg viewBox="0 0 48 48" width="36" height="36">
+                    <defs>
+                        <linearGradient id="zwLogoGrad" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0" stop-color="#07c160"/>
+                            <stop offset="1" stop-color="#1677ff"/>
+                        </linearGradient>
+                    </defs>
+                    <rect x="2" y="2" width="44" height="44" rx="13" fill="url(#zwLogoGrad)"/>
+                    <g fill="#ffffff">
+                        <rect x="10" y="10" width="11" height="11" rx="2.5"/>
+                        <rect x="27" y="10" width="11" height="11" rx="2.5"/>
+                        <rect x="10" y="27" width="11" height="11" rx="2.5"/>
+                    </g>
+                    <g fill="#07c160">
+                        <rect x="13" y="13" width="5" height="5" rx="1"/>
+                        <rect x="30" y="13" width="5" height="5" rx="1"/>
+                        <rect x="13" y="30" width="5" height="5" rx="1"/>
+                    </g>
+                    <rect x="27" y="27" width="5" height="5" rx="1" fill="#fff"/>
+                    <rect x="34" y="34" width="4" height="4" rx="1" fill="#fff"/>
+                    <rect x="27" y="35" width="4" height="3" rx="1" fill="#fff"/>
+                </svg>
+            </div>
+            <div class="hero-text">
+                <h1>支微二合一收款码 <span class="tag-new">双平台通用</span></h1>
+                <p>上传微信 + 支付宝收款码，合成一张新收款码：微信、支付宝扫一扫都能付款；多款皮肤任选，每款都同时提醒两个平台。</p>
+            </div>
+            <div class="hero-actions">
+                <button type="button" class="btn ghost danger-ghost" id="clear-btn">清空</button>
+                <button type="button" class="btn ghost" id="howto-btn">使用说明</button>
+                <button type="button" class="btn ghost" id="print-btn">打印</button>
+                <button type="button" class="btn primary main-download">下载收款码 PNG</button>
+            </div>
+        </header>
+
+        <div class="layout">
+            <div class="left">
+                <section class="card">
+                    <div class="card-head">
+                        <h2><span class="step">1</span> 导入收款码</h2>
+                        <span class="muted" style="margin-left:auto;">图片仅在本机识别</span>
+                    </div>
+                    <div class="code-grid">
+                        <div class="code-box" id="box-wx">
+                            <div class="provider-head">
+                                <span class="provider-badge wx">
+                                    <svg viewBox="0 0 32 32" width="17" height="17" aria-hidden="true">
+                                        <path fill="#07c160" d="M12.6 4.5C7.2 4.5 2.8 8.2 2.8 12.8c0 2.6 1.5 4.9 3.8 6.4l-.9 3.1 3.5-1.8c1 .3 2.2.5 3.4.5h.7a7 7 0 0 1-.3-2c0-4.2 4-7.6 8.9-7.6h.5c-.9-4-5.1-6.9-9.8-6.9Zm-3.1 6.4a1.2 1.2 0 1 1 0-2.4 1.2 1.2 0 0 1 0 2.4Zm6.2 0a1.2 1.2 0 1 1 0-2.4 1.2 1.2 0 0 1 0 2.4Z"/>
+                                        <path fill="#07c160" d="M29.2 19.2c0-3.8-3.7-6.9-8.2-6.9s-8.2 3.1-8.2 6.9 3.7 6.9 8.2 6.9c.9 0 1.8-.1 2.7-.4l2.9 1.5-.7-2.6c1.9-1.2 3.3-3.1 3.3-5.4Zm-10.9-1.1a1 1 0 1 1 0-2 1 1 0 0 1 0 2Zm5.4 0a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"/>
+                                    </svg>
+                                    微信收款码
+                                </span>
+                                <span class="status-dot" id="status-wx">待导入</span>
+                            </div>
+                            <label class="drop" for="file-wx" id="drop-wx">
+                                <img id="thumb-wx" alt="微信收款码预览" hidden />
+                                <span class="drop-empty" id="drop-empty-wx">
+                                    <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M19 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2h-8a3 3 0 0 1 0-6h7v-3Zm0 5h-8a1 1 0 0 0 0 2h8V13Zm-9 3a1 1 0 0 1-1 1H7a1 1 0 0 1 0-2h2a1 1 0 0 1 1 1Z" transform="translate(-1 -1)"/></svg>
+                                    <span>点击 / 拖入收款码图片</span>
+                                    <small>支持 PNG、JPG、截图</small>
+                                </span>
+                                <span class="drop-mask">点击更换图片</span>
+                            </label>
+                            <input type="file" id="file-wx" accept="image/*" hidden />
+                            <input type="text" id="wx-code" class="code-input" placeholder="识别后自动填入，也可粘贴 wxp://…" spellcheck="false" autocomplete="off" />
+                            <div class="code-hint" id="hint-wx">微信收款码内容通常以 wxp:// 开头</div>
+                        </div>
+                        <div class="code-box" id="box-ali">
+                            <div class="provider-head">
+                                <span class="provider-badge ali">
+                                    <svg viewBox="0 0 32 32" width="17" height="17" aria-hidden="true">
+                                        <rect x="2" y="2" width="28" height="28" rx="8" fill="#1677ff"/>
+                                        <text x="16" y="22.5" text-anchor="middle" font-size="17" font-weight="700" fill="#fff" font-family="'PingFang SC','Microsoft YaHei',sans-serif">支</text>
+                                    </svg>
+                                    支付宝收款码
+                                </span>
+                                <span class="status-dot" id="status-ali">待导入</span>
+                            </div>
+                            <label class="drop" for="file-ali" id="drop-ali">
+                                <img id="thumb-ali" alt="支付宝收款码预览" hidden />
+                                <span class="drop-empty" id="drop-empty-ali">
+                                    <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M19 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2h-8a3 3 0 0 1 0-6h7v-3Zm0 5h-8a1 1 0 0 0 0 2h8V13Zm-9 3a1 1 0 0 1-1 1H7a1 1 0 0 1 0-2h2a1 1 0 0 1 1 1Z" transform="translate(-1 -1)"/></svg>
+                                    <span>点击 / 拖入收款码图片</span>
+                                    <small>支持 PNG、JPG、截图</small>
+                                </span>
+                                <span class="drop-mask">点击更换图片</span>
+                            </label>
+                            <input type="file" id="file-ali" accept="image/*" hidden />
+                            <input type="text" id="ali-code" class="code-input" placeholder="识别后自动填入，也可粘贴 https://qr.alipay.com/…" spellcheck="false" autocomplete="off" />
+                            <div class="code-hint" id="hint-ali">支付宝收款码内容通常为 qr.alipay.com 链接</div>
+                        </div>
+                    </div>
+                    <div class="paste-row">
+                        <button type="button" class="mini-link" id="paste-btn">从剪贴板读取图片</button>
+                        <span class="tip">也可以直接按 Ctrl+V 粘贴收款码截图</span>
+                    </div>
+                </section>
+
+                <section class="card">
+                    <div class="card-head">
+                        <h2><span class="step">2</span> 选择收款码周围皮肤</h2>
+                        <span class="muted" style="margin-left:auto;">每款都提醒微信和支付宝</span>
+                    </div>
+                    <div class="skin-grid" id="skin-grid" role="radiogroup" aria-label="收款码皮肤"></div>
+                </section>
+
+                <section class="card">
+                    <div class="card-head">
+                        <h2><span class="step">3</span> 收款信息</h2>
+                        <span class="muted" style="margin-left:auto;">显示在码上方（选填）</span>
+                    </div>
+                    <div class="form-grid">
+                        <label for="pay-title">标题
+                            <input id="pay-title" type="text" maxlength="16" value="扫码付款" placeholder="扫码付款" autocomplete="off" />
+                        </label>
+                        <label for="merchant">店铺 / 收款人
+                            <input id="merchant" type="text" maxlength="20" placeholder="例如：张记水果店" autocomplete="off" />
+                        </label>
+                    </div>
+                </section>
+
+                <section class="card">
+                    <details class="adv" id="adv-box">
+                        <summary>高级设置：合并码跳转服务地址</summary>
+                        <div class="adv-body">
+                            <div class="field-label">
+                                <label for="base-url">服务地址（需已部署 <code style="font-weight:400;">/pay</code> 跳转函数）</label>
+                                <span class="inline-row">
+                                    <input id="base-url" type="text" value="https://ctool-nav.wangdou.win" spellcheck="false" autocomplete="off" placeholder="https://你的站点域名" />
+                                    <button type="button" class="mini-link" id="use-origin-btn" hidden>使用当前站点</button>
+                                </span>
+                            </div>
+                            <div class="warn-box" id="base-warn">当前地址是 GitHub Pages / 本地地址，无法运行 <code>/pay</code> 跳转函数：请填写已部署 Cloudflare Pages 函数的站点域名，否则扫码后无法跳转。</div>
+                            <p class="note">合并码里写入的是 <code>站点地址/pay?wx=…&amp;ali=…</code>。手机扫码后由跳转页根据 App 自动区分：<b>微信内打开 → 跳微信收款；支付宝内打开 → 跳支付宝收款</b>；系统相机 / 浏览器打开时会提示用微信或支付宝扫一扫。图片只在本机识别和合成，不会上传。</p>
+                        </div>
+                    </details>
+                </section>
+            </div>
+
+            <div class="right">
+                <section class="card preview-card">
+                    <div class="card-head">
+                        <h2>成品预览</h2>
+                        <span class="preview-state" id="preview-state">等待导入</span>
+                    </div>
+                    <div class="poster-frame" id="poster-frame">
+                        <canvas id="poster" width="720" height="1120" aria-label="支微二合一收款码预览"></canvas>
+                    </div>
+                    <div class="link-row">
+                        <input id="pay-url" type="text" readonly placeholder="导入两个收款码后自动生成合并链接" spellcheck="false" aria-label="合并跳转链接" />
+                        <button type="button" class="btn small ghost" id="copy-link">复制链接</button>
+                    </div>
+                    <div class="preview-actions">
+                        <button type="button" class="btn primary main-download">下载 PNG（高清）</button>
+                    </div>
+                    <div class="steps-note">
+                        <span><b>微信扫码：</b>打开微信「扫一扫」，自动跳转到你的微信收款页。</span>
+                        <span><b>支付宝扫码：</b>打开支付宝「扫一扫」，自动跳转到你的支付宝收款页。</span>
+                        <span><b>提示：</b>顾客用哪个 App 扫，就进哪个 App 的收款页；两个收款码需分别来自本人实名账户。</span>
+                    </div>
+                    <div class="privacy">
+                        <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" style="flex:0 0 auto;margin-top:1px;color:#9aa9bf;"><path fill="currentColor" d="M12 2 4 5v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V5l-8-3Zm0 2.2 6 2.2V11c0 4-2.6 7.8-6 9-3.4-1.2-6-5-6-9V6.4l6-2.2Zm-1 5.8v1.5a1.5 1.5 0 0 0 1 1.4V15h1.5v-2.1a1.5 1.5 0 0 0 1-1.4V10h-3.5Zm1 0h1.5v.7h-1.5V10Z"/></svg>
+                        <span>收款码图片全程在浏览器本地识别、合成，不会上传服务器；合并链接中只包含你的收款链接。</span>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal" id="howto-modal" role="dialog" aria-modal="true" aria-labelledby="howto-title">
+    <div class="modal-backdrop" data-modal-close="1"></div>
+    <div class="modal-dialog">
+        <h3 id="howto-title">使用说明<button type="button" class="modal-close" data-modal-close="1" aria-label="关闭">×</button></h3>
+        <div class="modal-body">
+            <h4>1. 怎么获取两个收款码？</h4>
+            <ul>
+                <li><span class="hl-wx">微信</span>：我 → 服务 → 收付款 → 二维码收款 → 保存收款码（或截图）。</li>
+                <li><span class="hl-ali">支付宝</span>：首页 → 收钱 → 保存图片（或截图）。</li>
+            </ul>
+            <h4>2. 怎么合并？</h4>
+            <ol>
+                <li>把微信、支付宝收款码图片分别拖入左侧两个框，工具会自动识别二维码内容。</li>
+                <li>选一款周围皮肤，可填店铺名或收款人名称。</li>
+                <li>点击「下载收款码 PNG」，打印或保存后使用。</li>
+            </ol>
+            <h4>3. 顾客怎么付？</h4>
+            <ul>
+                <li>顾客用<span class="hl-wx">微信扫一扫</span>或<span class="hl-ali">支付宝扫一扫</span>扫描同一张合并码。</li>
+                <li>合并码会打开本站 <code>/pay</code> 跳转页，按扫码 App 自动跳到对应的收款链接。</li>
+                <li>如果顾客用系统相机扫描，页面会提示其改用微信或支付宝扫一扫。</li>
+            </ul>
+            <h4>4. 注意事项</h4>
+            <ul>
+                <li>合并码依赖已部署 Cloudflare Pages 函数的站点（<code>/pay</code>），可用「高级设置」更换站点域名。</li>
+                <li>个人收款码内容有时效性或风控限制，请以实际到账为准；大额收款建议使用商家收款码。</li>
+                <li>请勿把收款码图片发给陌生人代收款，注意资金安全。</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<div class="toast" id="local-toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+    "use strict";
+
+    var W = 720;
+    var H = 1120;
+    var FONT = '"PingFang SC","Microsoft YaHei","Noto Sans SC","Segoe UI",sans-serif';
+    var DEFAULT_BASE = "https://ctool-nav.wangdou.win";
+
+    var SKINS = [
+        {
+            id: "fresh", name: "清新双色", desc: "白底 · 绿蓝点缀",
+            bg: ["#f2faf5", "#edf5ff"], decor: "fresh",
+            cardBg: "#ffffff", cardBorder: "rgba(20,40,70,.06)",
+            title: "#16233a", sub: "#5d6f8a", footer: "#8a99ad",
+            wx: "#07c160", ali: "#1677ff",
+            chipBg: "#ffffff", chipText: "#1b2434",
+            pillBg: "#ffffff", pillText: "#1b2434",
+            placeholderBg: "#f4f7fb", placeholderText: "#8592a6"
+        },
+        {
+            id: "wechat", name: "微信绿", desc: "活力绿渐变 · 双平台同显",
+            bg: ["#09c25f", "#05a34e", "#05843f"], decor: "wechat",
+            cardBg: "#ffffff", cardBorder: "rgba(255,255,255,.35)",
+            title: "#ffffff", sub: "rgba(255,255,255,.88)", footer: "rgba(255,255,255,.72)",
+            wx: "#07c160", ali: "#1677ff",
+            chipBg: "#ffffff", chipText: "#123524",
+            pillBg: "#ffffff", pillText: "#17321f",
+            placeholderBg: "#f1f7f3", placeholderText: "#6f8a7c"
+        },
+        {
+            id: "alipay", name: "支付宝蓝", desc: "科技蓝渐变 · 双平台同显",
+            bg: ["#2b8cff", "#1677ff", "#0b52d6"], decor: "alipay",
+            cardBg: "#ffffff", cardBorder: "rgba(255,255,255,.35)",
+            title: "#ffffff", sub: "rgba(255,255,255,.9)", footer: "rgba(255,255,255,.72)",
+            wx: "#07c160", ali: "#1677ff",
+            chipBg: "#ffffff", chipText: "#112d5c",
+            pillBg: "#ffffff", pillText: "#14264a",
+            placeholderBg: "#f1f6ff", placeholderText: "#7589ac"
+        },
+        {
+            id: "festive", name: "喜庆红", desc: "中国红配鎏金 · 开业收款",
+            bg: ["#e23a2e", "#c41f1f", "#8f0f14"], decor: "festive",
+            cardBg: "#fffaf0", cardBorder: "rgba(255,214,120,.75)",
+            title: "#ffe7a8", sub: "#ffd98c", footer: "rgba(255,231,168,.72)",
+            wx: "#07a854", ali: "#1677ff",
+            chipBg: "#fff4d6", chipText: "#6b1d12",
+            pillBg: "#fff7e3", pillText: "#4a140d",
+            placeholderBg: "#fbf3e5", placeholderText: "#ad9471"
+        },
+        {
+            id: "dark", name: "黑金", desc: "曜石黑配香槟金 · 质感高级",
+            bg: ["#11151d", "#171c27", "#0c1016"], decor: "dark",
+            cardBg: "#ffffff", cardBorder: "rgba(233,196,106,.55)",
+            title: "#f4e3b2", sub: "#b9ae93", footer: "rgba(244,227,178,.58)",
+            wx: "#07c160", ali: "#1677ff",
+            chipBg: "#1a2130", chipText: "#f4e3b2", chipBorder: "rgba(244,227,178,.5)",
+            pillBg: "#f5e9c9", pillText: "#1d1a12",
+            placeholderBg: "#f5f2ea", placeholderText: "#a49a84"
+        },
+        {
+            id: "sunset", name: "落日渐变", desc: "橙粉紫渐变 · 年轻活泼",
+            bg: ["#ff9a5a", "#ff5f8f", "#6f5cff"], decor: "sunset",
+            cardBg: "#ffffff", cardBorder: "rgba(255,255,255,.35)",
+            title: "#ffffff", sub: "rgba(255,255,255,.92)", footer: "rgba(255,255,255,.75)",
+            wx: "#07c160", ali: "#1677ff",
+            chipBg: "#ffffff", chipText: "#2a1f3d",
+            pillBg: "#ffffff", pillText: "#2a1f3d",
+            placeholderBg: "#f7f4ff", placeholderText: "#9b92ba"
+        }
+    ];
+    var SKIN_MAP = {};
+    SKINS.forEach(function (s) { SKIN_MAP[s.id] = s; });
+
+    var $ = function (id) { return document.getElementById(id); };
+    var wxInput = $("wx-code");
+    var aliInput = $("ali-code");
+    var titleInput = $("pay-title");
+    var merchantInput = $("merchant");
+    var baseInput = $("base-url");
+    var payUrlInput = $("pay-url");
+    var posterCanvas = $("poster");
+    var previewStateEl = $("preview-state");
+    var baseWarnEl = $("base-warn");
+    var skinGrid = $("skin-grid");
+
+    var renderSeq = 0;
+    var renderTimer = null;
+    var qrCache = { url: "", canvas: null };
+    var thumbs = { wx: null, ali: null };
+    var localToastTimer = null;
+
+    function toast(msg, ms) {
+        if (window.ToolCopy && typeof window.ToolCopy.toast === "function") {
+            window.ToolCopy.toast(msg, ms);
+            return;
+        }
+        var el = $("local-toast");
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(localToastTimer);
+        localToastTimer = setTimeout(function () { el.classList.remove("show"); }, ms || 2200);
+    }
+
+    function classify(text) {
+        var t = String(text || "").trim();
+        if (!t) return "";
+        if (/^wxp:\/\//i.test(t) || /^weixin:\/\//i.test(t)) return "wx";
+        if (/^alipays?:\/\//i.test(t)) return "ali";
+        if (/(^|[.\/])qr\.alipay\.com|alipay\.com|alipayobjects\.com|alipaydna\.com/i.test(t)) return "ali";
+        if (/wx\.tenpay\.com|weixin\.qq\.com|wechat\.com|wx\.qq\.com|tenpay\.com/i.test(t)) return "wx";
+        return "";
+    }
+
+    function buildPayUrl(base, wx, ali) {
+        var b = String(base || "").trim().replace(/\/+$/, "");
+        return b + "/pay?wx=" + encodeURIComponent(wx) + "&ali=" + encodeURIComponent(ali);
+    }
+
+    function normalizeBase(value) {
+        var v = String(value || "").trim().replace(/\/+$/, "");
+        if (!v) return "";
+        try {
+            var u = new URL(v);
+            if (u.protocol !== "http:" && u.protocol !== "https:") return "";
+            if (!u.hostname) return "";
+            if (u.search || u.hash) return "";
+            return v;
+        } catch (e) {
+            return "";
+        }
+    }
+
+    function currentSkin() {
+        var checked = skinGrid.querySelector('input[name="skin"]:checked');
+        return (checked && SKIN_MAP[checked.value]) || SKINS[0];
+    }
+
+    /* ---------------- 皮肤缩略图 ---------------- */
+    function miniQrSvg() {
+        return '<svg viewBox="0 0 40 40" aria-hidden="true">' +
+            '<g fill="#111827">' +
+            '<rect x="1" y="1" width="11" height="11" rx="2"/><rect x="5" y="5" width="3" height="3" fill="#fff"/>' +
+            '<rect x="28" y="1" width="11" height="11" rx="2"/><rect x="32" y="5" width="3" height="3" fill="#fff"/>' +
+            '<rect x="1" y="28" width="11" height="11" rx="2"/><rect x="5" y="32" width="3" height="3" fill="#fff"/>' +
+            '<rect x="16" y="1" width="4" height="4"/><rect x="16" y="8" width="4" height="5"/>' +
+            '<rect x="22" y="14" width="4" height="4"/><rect x="28" y="14" width="5" height="4"/>' +
+            '<rect x="36" y="8" width="3" height="7"/><rect x="1" y="16" width="4" height="4"/>' +
+            '<rect x="8" y="16" width="5" height="4"/><rect x="16" y="16" width="4" height="9"/>' +
+            '<rect x="22" y="20" width="5" height="4"/><rect x="30" y="20" width="4" height="4"/>' +
+            '<rect x="36" y="20" width="3" height="4"/><rect x="1" y="22" width="4" height="4"/>' +
+            '<rect x="8" y="22" width="4" height="3"/><rect x="22" y="28" width="4" height="4"/>' +
+            '<rect x="16" y="28" width="4" height="4"/><rect x="28" y="28" width="5" height="5"/>' +
+            '<rect x="36" y="28" width="3" height="5"/><rect x="16" y="35" width="7" height="4"/>' +
+            '<rect x="26" y="36" width="4" height="3"/><rect x="32" y="35" width="5" height="4"/>' +
+            '</g></svg>';
+    }
+
+    function renderSkinOptions() {
+        var html = "";
+        SKINS.forEach(function (s, idx) {
+            var bg = "linear-gradient(135deg," + s.bg[0] + "," + s.bg[s.bg.length - 1] + ")";
+            html +=
+                '<label class="skin-option" title="' + s.desc + '">' +
+                    '<input type="radio" name="skin" value="' + s.id + '"' + (idx === 0 ? " checked" : "") + ' />' +
+                    '<span class="skin-card">' +
+                        '<span class="skin-swatch" style="background:' + bg + ';">' +
+                            '<span class="mini-badges">' +
+                                '<span class="mini-pill"><i style="background:' + s.wx + ';"></i>微信</span>' +
+                                '<span class="mini-pill"><i style="background:' + s.ali + ';"></i>支付宝</span>' +
+                            '</span>' +
+                            '<span class="mini-qr">' + miniQrSvg() + '</span>' +
+                        '</span>' +
+                        '<span class="skin-meta"><b>' + s.name + '</b><small>' + s.desc + '</small></span>' +
+                    '</span>' +
+                '</label>';
+        });
+        skinGrid.innerHTML = html;
+    }
+
+    /* ---------------- 图片识别 ---------------- */
+    function loadImage(url) {
+        return new Promise(function (resolve, reject) {
+            var img = new Image();
+            img.onload = function () { resolve(img); };
+            img.onerror = function () { reject(new Error("图片加载失败，请更换图片后重试")); };
+            img.src = url;
+        });
+    }
+
+    async function decodeFile(file) {
+        if (!file) throw new Error("未选择图片");
+        if (!/^image\//.test(file.type || "") && !/\.(png|jpe?g|webp|bmp|gif)$/i.test(file.name || "")) {
+            throw new Error("请选择图片文件（PNG / JPG / 截图）");
+        }
+        var url = URL.createObjectURL(file);
+        try {
+            var img = await loadImage(url);
+            var nw = img.naturalWidth || img.width;
+            var nh = img.naturalHeight || img.height;
+            if (!nw || !nh) throw new Error("图片尺寸无效");
+            var maxSide = Math.max(nw, nh);
+            var scales = [];
+            [1600, 1000, 640].forEach(function (target) {
+                var s = Math.min(1, target / maxSide);
+                if (scales.indexOf(s) < 0) scales.push(s);
+            });
+            if (scales.indexOf(1) < 0 && maxSide <= 1600) scales.push(1);
+            for (var i = 0; i < scales.length; i++) {
+                var s = scales[i];
+                var cw = Math.max(1, Math.round(nw * s));
+                var ch = Math.max(1, Math.round(nh * s));
+                var c = document.createElement("canvas");
+                c.width = cw;
+                c.height = ch;
+                var ctx = c.getContext("2d", { willReadFrequently: true });
+                if (!ctx) continue;
+                ctx.fillStyle = "#ffffff";
+                ctx.fillRect(0, 0, cw, ch);
+                ctx.drawImage(img, 0, 0, cw, ch);
+                var data;
+                try {
+                    data = ctx.getImageData(0, 0, cw, ch);
+                } catch (e) {
+                    continue;
+                }
+                if (typeof window.jsQR !== "function") {
+                    throw new Error("二维码识别组件未加载，请刷新页面重试");
+                }
+                var res = null;
+                try {
+                    res = window.jsQR(data.data, cw, ch, { inversionAttempts: "attemptBoth" });
+                } catch (e2) {
+                    res = null;
+                }
+                if (res && res.data) return String(res.data).trim();
+            }
+            throw new Error("未能识别图片中的二维码，请上传清晰、完整的收款码截图，或手动粘贴收款码内容");
+        } finally {
+            try { URL.revokeObjectURL(url); } catch (e) { /* ignore */ }
+        }
+    }
+
+    function setThumb(which, file) {
+        var img = $(which === "wx" ? "thumb-wx" : "thumb-ali");
+        var drop = $(which === "wx" ? "drop-wx" : "drop-ali");
+        var empty = $(which === "wx" ? "drop-empty-wx" : "drop-empty-ali");
+        if (thumbs[which]) {
+            try { URL.revokeObjectURL(thumbs[which]); } catch (e) { /* ignore */ }
+        }
+        var url = URL.createObjectURL(file);
+        thumbs[which] = url;
+        img.src = url;
+        img.hidden = false;
+        empty.style.display = "none";
+        drop.classList.add("has-image");
+        drop.classList.remove("error");
+    }
+
+    function clearThumb(which) {
+        var img = $(which === "wx" ? "thumb-wx" : "thumb-ali");
+        var drop = $(which === "wx" ? "drop-wx" : "drop-ali");
+        var empty = $(which === "wx" ? "drop-empty-wx" : "drop-empty-ali");
+        if (thumbs[which]) {
+            try { URL.revokeObjectURL(thumbs[which]); } catch (e) { /* ignore */ }
+            thumbs[which] = null;
+        }
+        img.hidden = true;
+        img.removeAttribute("src");
+        empty.style.display = "";
+        drop.classList.remove("has-image");
+        drop.classList.remove("error");
+    }
+
+    function setCode(which, text) {
+        var input = which === "wx" ? wxInput : aliInput;
+        input.value = text;
+        updateCodeState(which);
+        scheduleRender();
+    }
+
+    function setBoxStatus(which, text, cls) {
+        var el = $(which === "wx" ? "status-wx" : "status-ali");
+        el.textContent = text;
+        el.className = "status-dot" + (cls ? " " + cls : "");
+    }
+
+    function updateCodeState(which) {
+        var input = which === "wx" ? wxInput : aliInput;
+        var hint = $(which === "wx" ? "hint-wx" : "hint-ali");
+        var drop = $(which === "wx" ? "drop-wx" : "drop-ali");
+        var text = input.value.trim();
+        var cls = classify(text);
+        var other = which === "wx" ? "ali" : "wx";
+        var label = which === "wx" ? "微信" : "支付宝";
+        var otherLabel = which === "wx" ? "支付宝" : "微信";
+        drop.classList.remove("error");
+        if (!text) {
+            setBoxStatus(which, "待导入", "");
+            hint.className = "code-hint";
+            hint.textContent = which === "wx" ? "微信收款码内容通常以 wxp:// 开头" : "支付宝收款码内容通常为 qr.alipay.com 链接";
+        } else if (cls === which) {
+            setBoxStatus(which, "已就绪", "ok");
+            hint.className = "code-hint";
+            hint.textContent = "已识别为" + label + "收款码，将写入合并码";
+        } else if (cls === other) {
+            setBoxStatus(which, "疑似" + otherLabel + "码", "warn");
+            hint.className = "code-hint warn";
+            hint.textContent = "内容看起来属于" + otherLabel + "，请确认没有放错栏位";
+            drop.classList.add("error");
+        } else {
+            setBoxStatus(which, "待确认", "warn");
+            hint.className = "code-hint warn";
+            hint.textContent = "未识别为常见的" + label + "收款码格式，请确认内容完整无误";
+            drop.classList.add("error");
+        }
+    }
+
+    async function handleFile(which, file) {
+        if (!file) return;
+        var input = which === "auto" ? null : (which === "wx" ? wxInput : aliInput);
+        if (input) input.blur();
+        var statusWhich = which === "auto" ? "" : which;
+        if (statusWhich) setBoxStatus(statusWhich, "识别中…", "busy");
+        try {
+            var text = await decodeFile(file);
+            var cls = classify(text);
+            var target = which;
+            if (which === "auto") {
+                if (cls) target = cls;
+                else if (!wxInput.value.trim()) target = "wx";
+                else if (!aliInput.value.trim()) target = "ali";
+                else target = "wx";
+            } else if (cls && cls !== which) {
+                target = cls;
+                toast("识别到的是" + (cls === "wx" ? "微信" : "支付宝") + "收款码，已自动填入对应栏");
+            }
+            setThumb(target, file);
+            setCode(target, text);
+            if (which !== "auto") updateCodeState(which);
+            if (!cls) {
+                toast("已读取二维码内容，请确认是否属于" + (target === "wx" ? "微信" : "支付宝") + "收款码", 2800);
+            } else if (target === which || which === "auto") {
+                toast((target === "wx" ? "微信" : "支付宝") + "收款码识别成功");
+            }
+        } catch (err) {
+            var msg = (err && err.message) || "识别失败";
+            if (statusWhich) {
+                setBoxStatus(statusWhich, "识别失败", "err");
+                var drop = $(statusWhich === "wx" ? "drop-wx" : "drop-ali");
+                drop.classList.add("error");
+                var hint = $(statusWhich === "wx" ? "hint-wx" : "hint-ali");
+                hint.className = "code-hint warn";
+                hint.textContent = msg;
+            }
+            toast(msg, 3200);
+        }
+    }
+
+    /* ---------------- 海报绘制 ---------------- */
+    function roundRectPath(ctx, x, y, w, h, r) {
+        var rr = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + rr, y);
+        ctx.arcTo(x + w, y, x + w, y + h, rr);
+        ctx.arcTo(x + w, y + h, x, y + h, rr);
+        ctx.arcTo(x, y + h, x, y, rr);
+        ctx.arcTo(x, y, x + w, y, rr);
+        ctx.closePath();
+    }
+
+    function fillRoundRect(ctx, x, y, w, h, r, fill) {
+        roundRectPath(ctx, x, y, w, h, r);
+        ctx.fillStyle = fill;
+        ctx.fill();
+    }
+
+    function drawWechatIcon(ctx, cx, cy, size, color, halo) {
+        ctx.save();
+        function bubble(x, y, rx, ry, eyeR, useHalo) {
+            function path() {
+                ctx.beginPath();
+                ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+                ctx.moveTo(x - rx * 0.55, y + ry * 0.70);
+                ctx.lineTo(x - rx * 0.82, y + ry * 1.30);
+                ctx.lineTo(x - rx * 0.10, y + ry * 0.93);
+                ctx.closePath();
+            }
+            path();
+            if (useHalo) {
+                ctx.strokeStyle = halo;
+                ctx.lineWidth = size * 0.085;
+                ctx.lineJoin = "round";
+                ctx.stroke();
+            }
+            path();
+            ctx.fillStyle = color;
+            ctx.fill();
+            ctx.fillStyle = "#ffffff";
+            ctx.beginPath();
+            ctx.arc(x - rx * 0.36, y - ry * 0.12, eyeR, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(x + rx * 0.36, y - ry * 0.12, eyeR, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        bubble(cx + size * 0.17, cy + size * 0.16, size * 0.235, size * 0.19, size * 0.032, true);
+        bubble(cx - size * 0.07, cy - size * 0.05, size * 0.31, size * 0.245, size * 0.042, false);
+        ctx.restore();
+    }
+
+    function drawAlipayIcon(ctx, cx, cy, size) {
+        ctx.save();
+        var s = size * 0.96;
+        roundRectPath(ctx, cx - s / 2, cy - s / 2, s, s, s * 0.24);
+        var g = ctx.createLinearGradient(cx - s / 2, cy - s / 2, cx + s / 2, cy + s / 2);
+        g.addColorStop(0, "#2f92ff");
+        g.addColorStop(1, "#0b58e0");
+        ctx.fillStyle = g;
+        ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "800 " + Math.round(s * 0.68) + "px " + FONT;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("支", cx, cy + s * 0.045);
+        ctx.restore();
+    }
+
+    function drawTopChip(ctx, x, y, w, h, brand, skin) {
+        var brandColor = brand === "wx" ? skin.wx : skin.ali;
+        var halo = skin.chipBg;
+        ctx.save();
+        roundRectPath(ctx, x, y, w, h, h / 2);
+        ctx.fillStyle = skin.chipBg;
+        ctx.fill();
+        roundRectPath(ctx, x + 1, y + 1, w - 2, h - 2, h / 2 - 1);
+        ctx.strokeStyle = skin.chipBorder || brandColor;
+        ctx.lineWidth = 2;
+        ctx.globalAlpha = skin.chipBorder ? 1 : 0.55;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+        var label = brand === "wx" ? "微信支付" : "支付宝";
+        var iconSize = 30;
+        ctx.font = "700 23px " + FONT;
+        var tw = ctx.measureText(label).width;
+        var gap = 8;
+        var start = x + (w - (iconSize + gap + tw)) / 2;
+        var cy = y + h / 2;
+        if (brand === "wx") drawWechatIcon(ctx, start + iconSize / 2, cy, iconSize, skin.wx, halo);
+        else drawAlipayIcon(ctx, start + iconSize / 2, cy, iconSize);
+        ctx.fillStyle = skin.chipText;
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.fillText(label, start + iconSize + gap, cy + 1);
+        ctx.restore();
+    }
+
+    function drawRemindPill(ctx, x, y, w, h, brand, skin) {
+        var brandColor = brand === "wx" ? skin.wx : skin.ali;
+        var label = brand === "wx" ? "微信扫一扫" : "支付宝扫一扫";
+        ctx.save();
+        ctx.shadowColor = "rgba(0,0,0,.16)";
+        ctx.shadowBlur = 18;
+        ctx.shadowOffsetY = 8;
+        roundRectPath(ctx, x, y, w, h, h / 2);
+        ctx.fillStyle = skin.pillBg;
+        ctx.fill();
+        ctx.restore();
+        ctx.save();
+        roundRectPath(ctx, x + 1, y + 1, w - 2, h - 2, h / 2 - 1);
+        ctx.strokeStyle = brandColor;
+        ctx.lineWidth = 2;
+        ctx.globalAlpha = 0.7;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+        var iconSize = 42;
+        ctx.font = "700 28px " + FONT;
+        var tw = ctx.measureText(label).width;
+        var gap = 9;
+        var start = x + (w - (iconSize + gap + tw)) / 2;
+        var cy = y + h / 2;
+        if (brand === "wx") drawWechatIcon(ctx, start + iconSize / 2, cy, iconSize, skin.wx, skin.pillBg);
+        else drawAlipayIcon(ctx, start + iconSize / 2, cy, iconSize);
+        ctx.fillStyle = skin.pillText;
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.fillText(label, start + iconSize + gap, cy + 1);
+        ctx.restore();
+    }
+
+    function drawFittedText(ctx, text, cx, cy, maxWidth, baseSize, minSize, weight, color) {
+        if (!text) return;
+        var size = baseSize;
+        var font = weight + " " + size + "px " + FONT;
+        ctx.font = font;
+        while (ctx.measureText(text).width > maxWidth && size > minSize) {
+            size -= 2;
+            font = weight + " " + size + "px " + FONT;
+            ctx.font = font;
+        }
+        if (ctx.measureText(text).width > maxWidth) {
+            var t = text;
+            while (t.length > 1 && ctx.measureText(t + "…").width > maxWidth) {
+                t = t.slice(0, -1);
+            }
+            text = t + "…";
+        }
+        ctx.fillStyle = color;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(text, cx, cy);
+    }
+
+    function drawDecor(ctx, skin) {
+        ctx.save();
+        if (skin.decor === "fresh") {
+            var g1 = ctx.createRadialGradient(650, 50, 10, 650, 50, 230);
+            g1.addColorStop(0, "rgba(7,193,96,.20)");
+            g1.addColorStop(1, "rgba(7,193,96,0)");
+            ctx.fillStyle = g1;
+            ctx.fillRect(400, 0, 320, 300);
+            var g2 = ctx.createRadialGradient(50, 1080, 10, 50, 1080, 270);
+            g2.addColorStop(0, "rgba(22,119,255,.18)");
+            g2.addColorStop(1, "rgba(22,119,255,0)");
+            ctx.fillStyle = g2;
+            ctx.fillRect(0, 790, 340, 330);
+            ctx.fillStyle = "rgba(22,119,255,.08)";
+            for (var yy = 790; yy < 1080; yy += 28) {
+                for (var xx = 570; xx < 705; xx += 28) {
+                    ctx.beginPath();
+                    ctx.arc(xx, yy, 2.6, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+            ctx.fillStyle = "rgba(7,193,96,.09)";
+            for (var y2 = 70; y2 < 220; y2 += 28) {
+                for (var x2 = 30; x2 < 170; x2 += 28) {
+                    ctx.beginPath();
+                    ctx.arc(x2, y2, 2.4, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+        } else if (skin.decor === "wechat" || skin.decor === "alipay") {
+            ctx.fillStyle = "rgba(255,255,255,.08)";
+            ctx.beginPath();
+            ctx.arc(665, 30, 190, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(30, 1100, 235, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = "rgba(255,255,255,.09)";
+            ctx.lineWidth = 2;
+            for (var i = -2; i < 8; i++) {
+                ctx.beginPath();
+                ctx.moveTo(i * 120, 0);
+                ctx.lineTo(i * 120 + 260, 420);
+                ctx.stroke();
+            }
+            ctx.fillStyle = "rgba(255,255,255,.06)";
+            ctx.beginPath();
+            ctx.moveTo(0, 1010);
+            ctx.bezierCurveTo(180, 950, 360, 1085, 720, 990);
+            ctx.lineTo(720, 1120);
+            ctx.lineTo(0, 1120);
+            ctx.closePath();
+            ctx.fill();
+        } else if (skin.decor === "festive") {
+            var rg = ctx.createRadialGradient(360, -40, 20, 360, -40, 520);
+            rg.addColorStop(0, "rgba(255,214,120,.34)");
+            rg.addColorStop(1, "rgba(255,214,120,0)");
+            ctx.fillStyle = rg;
+            ctx.fillRect(0, 0, W, 620);
+            ctx.strokeStyle = "rgba(255,220,140,.65)";
+            ctx.lineWidth = 2.5;
+            roundRectPath(ctx, 20, 20, W - 40, H - 40, 30);
+            ctx.stroke();
+            ctx.strokeStyle = "rgba(255,220,140,.25)";
+            ctx.lineWidth = 1.5;
+            roundRectPath(ctx, 30, 30, W - 60, H - 60, 24);
+            ctx.stroke();
+            var pts = [[72, 120, 3], [655, 185, 2.5], [88, 470, 2], [638, 560, 3], [98, 770, 2.5], [628, 985, 2.5], [390, 62, 2], [180, 76, 1.8], [560, 70, 1.8]];
+            ctx.fillStyle = "rgba(255,225,150,.75)";
+            pts.forEach(function (p) {
+                ctx.beginPath();
+                ctx.arc(p[0], p[1], p[2], 0, Math.PI * 2);
+                ctx.fill();
+            });
+            // 小灯笼剪影（左右上角）
+            function lantern(cx, cy) {
+                ctx.save();
+                ctx.globalAlpha = 0.85;
+                ctx.strokeStyle = "rgba(255,214,120,.6)";
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(cx, 36);
+                ctx.lineTo(cx, cy - 24);
+                ctx.stroke();
+                roundRectPath(ctx, cx - 20, cy - 24, 40, 50, 16);
+                ctx.fillStyle = "rgba(255,210,110,.88)";
+                ctx.fill();
+                ctx.fillStyle = "rgba(180,30,20,.55)";
+                ctx.fillRect(cx - 14, cy - 26, 28, 5);
+                ctx.fillRect(cx - 14, cy + 24, 28, 5);
+                ctx.strokeStyle = "rgba(255,220,140,.8)";
+                ctx.lineWidth = 1.5;
+                for (var k = -1; k <= 1; k++) {
+                    ctx.beginPath();
+                    ctx.moveTo(cx + k * 5, cy - 20);
+                    ctx.lineTo(cx + k * 7, cy + 26);
+                    ctx.stroke();
+                }
+                ctx.beginPath();
+                ctx.moveTo(cx, cy + 29);
+                ctx.lineTo(cx, cy + 46);
+                ctx.stroke();
+                ctx.restore();
+            }
+            lantern(86, 95);
+            lantern(634, 95);
+        } else if (skin.decor === "dark") {
+            var rg2 = ctx.createRadialGradient(360, 60, 10, 360, 60, 580);
+            rg2.addColorStop(0, "rgba(233,196,106,.17)");
+            rg2.addColorStop(1, "rgba(233,196,106,0)");
+            ctx.fillStyle = rg2;
+            ctx.fillRect(0, 0, W, 720);
+            ctx.strokeStyle = "rgba(233,196,106,.4)";
+            ctx.lineWidth = 2;
+            roundRectPath(ctx, 20, 20, W - 40, H - 40, 30);
+            ctx.stroke();
+            ctx.strokeStyle = "rgba(233,196,106,.72)";
+            ctx.lineWidth = 3;
+            [[40, 40, 1, 1], [W - 40, 40, -1, 1], [40, H - 40, 1, -1], [W - 40, H - 40, -1, -1]].forEach(function (c) {
+                ctx.beginPath();
+                ctx.moveTo(c[0] + c[2] * 46, c[1]);
+                ctx.lineTo(c[0], c[1]);
+                ctx.lineTo(c[0], c[1] + c[3] * 46);
+                ctx.stroke();
+            });
+            ctx.fillStyle = "rgba(233,196,106,.55)";
+            [[100, 130, 2.5], [620, 210, 2], [95, 880, 2], [628, 900, 2.5]].forEach(function (p) {
+                ctx.beginPath();
+                ctx.arc(p[0], p[1], p[2], 0, Math.PI * 2);
+                ctx.fill();
+            });
+        } else if (skin.decor === "sunset") {
+            ctx.fillStyle = "rgba(255,255,255,.10)";
+            ctx.beginPath();
+            ctx.arc(55, 95, 175, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(695, 900, 225, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = "rgba(255,255,255,.08)";
+            ctx.beginPath();
+            ctx.moveTo(0, 960);
+            ctx.bezierCurveTo(200, 900, 420, 1020, 720, 940);
+            ctx.lineTo(720, 1120);
+            ctx.lineTo(0, 1120);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = "rgba(255,255,255,.55)";
+            [[632, 128, 6], [92, 300, 5], [650, 520, 4], [66, 700, 3.5]].forEach(function (p) {
+                ctx.beginPath();
+                ctx.arc(p[0], p[1], p[2], 0, Math.PI * 2);
+                ctx.fill();
+            });
+        }
+        ctx.restore();
+    }
+
+    function drawPoster(canvas, state, qrCanvas, scale) {
+        scale = scale || 1;
+        canvas.width = Math.round(W * scale);
+        canvas.height = Math.round(H * scale);
+        var ctx = canvas.getContext("2d");
+        if (!ctx) return;
+        ctx.setTransform(scale, 0, 0, scale, 0, 0);
+        var skin = state.skin;
+
+        // 背景
+        var bg = ctx.createLinearGradient(0, 0, W * 0.35, H);
+        if (skin.bg.length === 3) {
+            bg.addColorStop(0, skin.bg[0]);
+            bg.addColorStop(0.52, skin.bg[1]);
+            bg.addColorStop(1, skin.bg[2]);
+        } else {
+            bg.addColorStop(0, skin.bg[0]);
+            bg.addColorStop(1, skin.bg[1]);
+        }
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, W, H);
+        drawDecor(ctx, skin);
+
+        // 顶部双平台标识
+        drawTopChip(ctx, 148, 46, 200, 58, "wx", skin);
+        drawTopChip(ctx, 372, 46, 200, 58, "ali", skin);
+
+        // 标题与副标题
+        var title = state.title || "扫码付款";
+        drawFittedText(ctx, title, W / 2, 162, 610, 58, 38, "800", skin.title);
+        var sub = state.merchant || "微信 · 支付宝 都能扫";
+        drawFittedText(ctx, sub, W / 2, 216, 610, 27, 19, "600", skin.sub);
+
+        // 收款码卡片
+        ctx.save();
+        ctx.shadowColor = "rgba(0,0,0,.20)";
+        ctx.shadowBlur = 38;
+        ctx.shadowOffsetY = 16;
+        fillRoundRect(ctx, 105, 250, 510, 544, 40, skin.cardBg);
+        ctx.restore();
+        if (skin.cardBorder) {
+            roundRectPath(ctx, 106, 251, 508, 542, 39);
+            ctx.strokeStyle = skin.cardBorder;
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+        }
+
+        if (qrCanvas) {
+            ctx.save();
+            ctx.imageSmoothingEnabled = false;
+            ctx.drawImage(qrCanvas, 160, 322, 400, 400);
+            ctx.restore();
+        } else {
+            // 占位区
+            ctx.save();
+            roundRectPath(ctx, 170, 332, 380, 380, 26);
+            ctx.fillStyle = skin.placeholderBg;
+            ctx.fill();
+            ctx.setLineDash([9, 7]);
+            ctx.strokeStyle = "rgba(130,150,180,.5)";
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.setLineDash([]);
+            // 简笔二维码占位图标
+            ctx.strokeStyle = skin.placeholderText;
+            ctx.lineWidth = 4;
+            ctx.lineCap = "round";
+            var icx = W / 2;
+            var icy = 478;
+            [[-38, -38, 1, 1], [38, -38, -1, 1], [-38, 38, 1, -1]].forEach(function (c) {
+                ctx.beginPath();
+                ctx.moveTo(icx + c[0] + c[2] * 22, icy + c[1]);
+                ctx.lineTo(icx + c[0], icy + c[1]);
+                ctx.lineTo(icx + c[0], icy + c[1] + c[3] * 22);
+                ctx.stroke();
+            });
+            ctx.fillStyle = skin.placeholderText;
+            ctx.beginPath();
+            ctx.arc(icx + 34, icy + 34, 5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(icx + 46, icy + 16, 4, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(icx + 12, icy + 44, 4, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillStyle = skin.placeholderText;
+            ctx.font = "700 27px " + FONT;
+            var msg1, msg2;
+            if (state.status === "badbase") {
+                msg1 = "跳转服务地址有误";
+                msg2 = "请在高级设置中检查地址";
+            } else {
+                msg1 = "待导入收款码";
+                msg2 = "微信 + 支付宝各导入一张后自动生成";
+            }
+            ctx.fillText(msg1, W / 2, 566);
+            ctx.font = "500 18px " + FONT;
+            ctx.globalAlpha = 0.86;
+            ctx.fillText(msg2, W / 2, 604);
+            ctx.restore();
+        }
+
+        // 底部双平台提醒
+        drawRemindPill(ctx, 70, 842, 274, 96, "wx", skin);
+        drawRemindPill(ctx, 376, 842, 274, 96, "ali", skin);
+
+        // 底部说明
+        ctx.save();
+        ctx.fillStyle = skin.sub;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.font = "600 24px " + FONT;
+        ctx.fillText("同一张收款码，微信 / 支付宝都能扫", W / 2, 986);
+        ctx.font = "500 18px " + FONT;
+        ctx.fillStyle = skin.footer;
+        ctx.fillText("请确认收款人后付款 · 支微二合一收款码", W / 2, 1062);
+        ctx.restore();
+    }
+
+    function getQrCanvas(url) {
+        if (qrCache.url === url && qrCache.canvas) {
+            return Promise.resolve(qrCache.canvas);
+        }
+        var c = document.createElement("canvas");
+        return QRCodeLib.toCanvas(c, url, {
+            errorCorrectionLevel: "M",
+            width: 1200,
+            margin: 4,
+            color: { dark: "#000000", light: "#ffffff" }
+        }).then(function () {
+            qrCache = { url: url, canvas: c };
+            return c;
+        });
+    }
+
+    function getState() {
+        var wx = wxInput.value.trim();
+        var ali = aliInput.value.trim();
+        var baseRaw = baseInput.value.trim();
+        var base = normalizeBase(baseRaw);
+        var both = !!(wx && ali);
+        var status = "missing";
+        if (both) status = base ? "ok" : "badbase";
+        else if (!base) status = "badbase";
+        var url = "";
+        if (status === "ok") url = buildPayUrl(base, wx, ali);
+        return {
+            wx: wx,
+            ali: ali,
+            base: base,
+            baseRaw: baseRaw,
+            both: both,
+            status: status,
+            ready: status === "ok",
+            url: url,
+            title: titleInput.value.trim(),
+            merchant: merchantInput.value.trim(),
+            skin: currentSkin()
+        };
+    }
+
+    function setPreviewState(text, cls) {
+        previewStateEl.textContent = text;
+        previewStateEl.className = "preview-state" + (cls ? " " + cls : "");
+    }
+
+    async function updatePreview() {
+        var reqId = ++renderSeq;
+        var state = getState();
+        payUrlInput.value = state.url;
+        var baseHost = "";
+        try { baseHost = new URL(state.base || state.baseRaw).hostname; } catch (e) { baseHost = ""; }
+        var warnHtml = "";
+        if (state.baseRaw && !state.base) {
+            warnHtml = "服务地址格式不正确：请填写以 http(s):// 开头、不含查询参数的完整站点地址，例如 https://example.com 。";
+        } else if (state.base && /(^|\.)github\.io$/i.test(baseHost)) {
+            warnHtml = "当前地址是 GitHub Pages，静态托管无法运行 <code>/pay</code> 跳转函数：请填写已部署 Cloudflare Pages 函数的站点域名，否则扫码后无法跳转。";
+        } else if (state.base && /^(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])$/i.test(baseHost)) {
+            warnHtml = "当前地址是本地地址，手机扫码无法访问 <code>/pay</code> 跳转函数：请填写已部署到公网的站点域名，否则扫码后无法跳转。";
+        }
+        baseWarnEl.innerHTML = warnHtml;
+        baseWarnEl.classList.toggle("show", !!warnHtml);
+        if (!state.wx && !state.ali) {
+            setPreviewState("等待导入", "");
+        } else if (!state.wx || !state.ali) {
+            setPreviewState("还差一个收款码", "");
+        } else if (!state.base) {
+            setPreviewState("跳转地址有误", "error");
+        } else {
+            setPreviewState("已生成 · 双平台通用", "ok");
+        }
+        var qr = null;
+        if (state.ready) {
+            try {
+                qr = await getQrCanvas(state.url);
+            } catch (err) {
+                if (reqId !== renderSeq) return;
+                setPreviewState("二维码生成失败", "error");
+                qr = null;
+            }
+        }
+        if (reqId !== renderSeq) return;
+        drawPoster(posterCanvas, state, qr, 1);
+    }
+
+    function scheduleRender() {
+        clearTimeout(renderTimer);
+        renderTimer = setTimeout(function () { updatePreview(); }, 70);
+    }
+
+    function refreshAll() {
+        updateCodeState("wx");
+        updateCodeState("ali");
+        updatePreview();
+    }
+
+    async function exportPosterData() {
+        var state = getState();
+        if (!state.ready) {
+            if (!state.wx || !state.ali) toast("请先导入微信和支付宝收款码");
+            else if (!state.base) toast("请在高级设置中填写正确的跳转服务地址");
+            return null;
+        }
+        var qr;
+        try {
+            qr = await getQrCanvas(state.url);
+        } catch (e) {
+            toast("二维码生成失败，请检查内容后重试");
+            return null;
+        }
+        var out = document.createElement("canvas");
+        drawPoster(out, state, qr, 3);
+        return out;
+    }
+
+    async function downloadPoster() {
+        var btns = document.querySelectorAll(".main-download");
+        btns.forEach(function (b) { b.disabled = true; });
+        try {
+            var out = await exportPosterData();
+            if (!out) return;
+            var blob = await new Promise(function (resolve) { out.toBlob(resolve, "image/png"); });
+            if (!blob) {
+                toast("导出失败，请重试");
+                return;
+            }
+            var url = URL.createObjectURL(blob);
+            var a = document.createElement("a");
+            var name = state2Name();
+            a.href = url;
+            a.download = name;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(function () { URL.revokeObjectURL(url); }, 2500);
+            toast("已下载高清收款码 PNG（2K 分辨率）");
+        } catch (e) {
+            toast("导出失败：" + ((e && e.message) || "请重试"));
+        } finally {
+            btns.forEach(function (b) { b.disabled = false; });
+        }
+    }
+
+    function state2Name() {
+        var st = getState();
+        var merchant = (st.merchant || "").replace(/[\\/:*?"<>|\s]+/g, "").slice(0, 12);
+        return "支微二合一收款码" + (merchant ? "-" + merchant : "") + "-" + st.skin.id + ".png";
+    }
+
+    async function printPoster() {
+        var st = getState();
+        if (!st.ready) {
+            if (!st.wx || !st.ali) toast("请先导入微信和支付宝收款码");
+            else if (!st.base) toast("请在高级设置中填写正确的跳转服务地址");
+            return;
+        }
+        try {
+            var qr = await getQrCanvas(st.url);
+            var out = document.createElement("canvas");
+            drawPoster(out, st, qr, 2);
+            var data = out.toDataURL("image/png");
+            var w = window.open("", "_blank");
+            if (!w) {
+                toast("打印窗口被浏览器拦截，请改为下载图片后打印", 3000);
+                return;
+            }
+            w.document.open();
+            w.document.write(
+                '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>支微二合一收款码</title>' +
+                '<style>@page{margin:8mm}html,body{margin:0;height:100%;background:#fff}' +
+                'body{display:flex;align-items:center;justify-content:center}' +
+                'img{max-width:100%;max-height:100vh;object-fit:contain}</style></head>' +
+                '<body><img alt="支微二合一收款码" src="' + data + '" onload="setTimeout(function(){window.focus();window.print();},180)"></body></html>'
+            );
+            w.document.close();
+        } catch (e) {
+            toast("打印失败，请重试或改为下载图片");
+        }
+    }
+
+    /* ---------------- 交互事件 ---------------- */
+    function bindDrop(which, dropEl, fileEl) {
+        fileEl.addEventListener("change", function () {
+            var f = fileEl.files && fileEl.files[0];
+            if (f) handleFile(which, f);
+            fileEl.value = "";
+        });
+        dropEl.addEventListener("keydown", function (e) {
+            if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                fileEl.click();
+            }
+        });
+        ["dragenter", "dragover"].forEach(function (ev) {
+            dropEl.addEventListener(ev, function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                dropEl.classList.add("dragover");
+            });
+        });
+        ["dragleave", "dragend"].forEach(function (ev) {
+            dropEl.addEventListener(ev, function (e) {
+                e.preventDefault();
+                dropEl.classList.remove("dragover");
+            });
+        });
+        dropEl.addEventListener("drop", function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            dropEl.classList.remove("dragover");
+            var files = e.dataTransfer && e.dataTransfer.files;
+            if (files && files.length) handleFile(which, files[0]);
+        });
+    }
+
+    function init() {
+        renderSkinOptions();
+
+        bindDrop("wx", $("drop-wx"), $("file-wx"));
+        bindDrop("ali", $("drop-ali"), $("file-ali"));
+
+        wxInput.addEventListener("input", function () {
+            updateCodeState("wx");
+            scheduleRender();
+        });
+        aliInput.addEventListener("input", function () {
+            updateCodeState("ali");
+            scheduleRender();
+        });
+        titleInput.addEventListener("input", scheduleRender);
+        merchantInput.addEventListener("input", scheduleRender);
+        baseInput.addEventListener("input", scheduleRender);
+        baseInput.addEventListener("change", scheduleRender);
+
+        skinGrid.addEventListener("change", function (e) {
+            if (e.target && e.target.name === "skin") scheduleRender();
+        });
+        skinGrid.addEventListener("input", function (e) {
+            if (e.target && e.target.name === "skin") scheduleRender();
+        });
+
+        $("paste-btn").addEventListener("click", function () {
+            if (!navigator.clipboard || !navigator.clipboard.read) {
+                toast("当前浏览器不支持直接读取剪贴板图片，请复制截图后按 Ctrl+V 粘贴");
+                return;
+            }
+            navigator.clipboard.read().then(function (items) {
+                for (var i = 0; i < items.length; i++) {
+                    var types = items[i].types || [];
+                    var imgType = "";
+                    for (var j = 0; j < types.length; j++) {
+                        if (/^image\//.test(types[j])) { imgType = types[j]; break; }
+                    }
+                    if (imgType) {
+                        return items[i].getType(imgType).then(function (blob) {
+                            return new File([blob], "clipboard.png", { type: blob.type || "image/png" });
+                        });
+                    }
+                }
+                return null;
+            }).then(function (file) {
+                if (file) handleFile("auto", file);
+                else toast("剪贴板里没有图片，请先复制收款码截图");
+            }).catch(function () {
+                toast("读取剪贴板失败，请复制截图后按 Ctrl+V 粘贴");
+            });
+        });
+
+        document.addEventListener("paste", function (e) {
+            var items = e.clipboardData && e.clipboardData.items;
+            if (!items) return;
+            for (var i = 0; i < items.length; i++) {
+                if (items[i].type && /^image\//.test(items[i].type)) {
+                    var file = items[i].getAsFile();
+                    if (file) {
+                        e.preventDefault();
+                        handleFile("auto", file);
+                    }
+                    return;
+                }
+            }
+        });
+
+        $("copy-link").addEventListener("click", function () {
+            var url = payUrlInput.value.trim();
+            if (!url) {
+                toast("还没有可复制的合并链接，请先导入两个收款码");
+                return;
+            }
+            if (window.ToolCopy && window.ToolCopy.copy) {
+                window.ToolCopy.copy(url, { successMsg: "合并链接已复制" });
+            } else {
+                try {
+                    payUrlInput.select();
+                    document.execCommand("copy");
+                    toast("合并链接已复制");
+                } catch (e) {
+                    toast("复制失败，请手动复制");
+                }
+            }
+        });
+
+        document.querySelectorAll(".main-download").forEach(function (b) {
+            b.addEventListener("click", downloadPoster);
+        });
+        $("print-btn").addEventListener("click", printPoster);
+
+        $("clear-btn").addEventListener("click", function () {
+            wxInput.value = "";
+            aliInput.value = "";
+            titleInput.value = "扫码付款";
+            merchantInput.value = "";
+            baseInput.value = DEFAULT_BASE;
+            clearThumb("wx");
+            clearThumb("ali");
+            var fresh = skinGrid.querySelector('input[name="skin"][value="fresh"]');
+            if (fresh) fresh.checked = true;
+            qrCache = { url: "", canvas: null };
+            refreshAll();
+            if (window.ToolCopy && window.ToolCopy.toast) window.ToolCopy.toast("已清空");
+        });
+
+        // 使用当前站点按钮
+        var useOriginBtn = $("use-origin-btn");
+        try {
+            if (/^https?:$/.test(location.protocol) &&
+                !/^(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])$/i.test(location.hostname) &&
+                !/(^|\.)github\.io$/i.test(location.hostname) &&
+                location.origin && location.origin !== "null") {
+                if (location.origin !== DEFAULT_BASE) {
+                    useOriginBtn.hidden = false;
+                    useOriginBtn.addEventListener("click", function () {
+                        baseInput.value = location.origin;
+                        scheduleRender();
+                        toast("已填入当前站点地址");
+                    });
+                } else {
+                    useOriginBtn.hidden = true;
+                }
+            }
+        } catch (e) { /* ignore */ }
+
+        // 使用说明弹窗
+        var modal = $("howto-modal");
+        function openModal() { modal.classList.add("visible"); }
+        function closeModal() { modal.classList.remove("visible"); }
+        $("howto-btn").addEventListener("click", openModal);
+        modal.addEventListener("click", function (e) {
+            if (e.target && e.target.getAttribute && e.target.getAttribute("data-modal-close")) closeModal();
+        });
+        document.addEventListener("keydown", function (e) {
+            if (e.key === "Escape" && modal.classList.contains("visible")) closeModal();
+        });
+
+        // 粘贴链接到输入框时允许带换行，自动去除首尾空白
+        [wxInput, aliInput].forEach(function (inp) {
+            inp.addEventListener("blur", function () {
+                var v = inp.value.trim();
+                if (v !== inp.value) {
+                    inp.value = v;
+                    scheduleRender();
+                }
+            });
+        });
+
+        // 让 drop 支持键盘操作
+        ["drop-wx", "drop-ali"].forEach(function (id) {
+            var el = $(id);
+            el.setAttribute("tabindex", "0");
+            el.setAttribute("role", "button");
+        });
+
+        // 若页面被恢复表单数据，刷新一次
+        window.__toolNavRestoreForm = function () { refreshAll(); };
+
+        if (!baseInput.value.trim()) baseInput.value = DEFAULT_BASE;
+        refreshAll();
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", init);
+    } else {
+        init();
+    }
+})();
+</script>
+<script src="libs/tool-form-persist.js"></script>
+</body>
+</html>

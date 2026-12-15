@@ -5,7 +5,8 @@
     "/pages/*.html",
     "/photo-background-change/*.html",
     "/photo-background-change/*/*.html",
-    "/proxy"
+    "/proxy",
+    "/pay"
   ],
   "exclude": ["/vendor/*"]
 }
