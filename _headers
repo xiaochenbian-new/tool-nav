@@ -28,7 +28,3 @@
 # 服务端代理（Pages Function）—— 结果不可缓存
 /proxy
   Cache-Control: no-store
-
-# 支微二合一收款码跳转（Pages Function）—— 不缓存
-/pay
-  Cache-Control: no-store

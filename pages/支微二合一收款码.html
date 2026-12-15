@@ -359,9 +359,15 @@
             left: 50%;
             top: 52%;
             transform: translate(-50%, -50%);
-            width: 34px;
-            height: 34px;
-            border-radius: 6px;
+            width: 72px;
+            height: 32px;
+            display: flex;
+            gap: 4px;
+        }
+        .mini-qr span {
+            flex: 1 1 0;
+            min-width: 0;
+            border-radius: 5px;
             background: #fff;
             padding: 4px;
             box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
@@ -507,26 +513,6 @@
             box-shadow: 0 12px 30px rgba(23, 42, 78, 0.18);
             background: #fff;
         }
-        .link-row {
-            display: flex;
-            gap: 7px;
-            align-items: center;
-            margin-top: 11px;
-        }
-        .link-row input {
-            flex: 1 1 auto;
-            min-width: 0;
-            border: 1px solid #dbe5f6;
-            border-radius: 9px;
-            padding: 8px 9px;
-            font-size: 11px;
-            color: #516481;
-            background: #f9fbff;
-            outline: none;
-            font-family: Consolas, "Courier New", monospace;
-            text-overflow: ellipsis;
-        }
-        .link-row input:focus { border-color: #9bb9f6; }
         .preview-actions {
             display: flex;
             gap: 8px;
@@ -685,14 +671,14 @@
                 </svg>
             </div>
             <div class="hero-text">
-                <h1>支微二合一收款码 <span class="tag-new">双平台通用</span></h1>
-                <p>上传微信 + 支付宝收款码，合成一张新收款码：微信、支付宝扫一扫都能付款；多款皮肤任选，每款都同时提醒两个平台。</p>
+                <h1>支微二合一收款码 <span class="tag-new">双码并排 · 无跳转</span></h1>
+                <p>上传微信 + 支付宝收款码，排成一张双码并排海报：左边微信收款码、右边支付宝收款码，各扫各的码直接付款；不再生成合并跳转码，也不经过任何中间域名。多款皮肤任选，每款都同时提醒两个平台。</p>
             </div>
             <div class="hero-actions">
                 <button type="button" class="btn ghost danger-ghost" id="clear-btn">清空</button>
                 <button type="button" class="btn ghost" id="howto-btn">使用说明</button>
                 <button type="button" class="btn ghost" id="print-btn">打印</button>
-                <button type="button" class="btn primary main-download">下载收款码 PNG</button>
+                <button type="button" class="btn primary main-download">下载双码海报 PNG</button>
             </div>
         </header>
 
@@ -700,7 +686,7 @@
             <div class="left">
                 <section class="card">
                     <div class="card-head">
-                        <h2><span class="step">1</span> 导入收款码</h2>
+                        <h2><span class="step">1</span> 导入两个原收款码</h2>
                         <span class="muted" style="margin-left:auto;">图片仅在本机识别</span>
                     </div>
                     <div class="code-grid">
@@ -761,7 +747,7 @@
 
                 <section class="card">
                     <div class="card-head">
-                        <h2><span class="step">2</span> 选择收款码周围皮肤</h2>
+                        <h2><span class="step">2</span> 选择海报皮肤</h2>
                         <span class="muted" style="margin-left:auto;">每款都提醒微信和支付宝</span>
                     </div>
                     <div class="skin-grid" id="skin-grid" role="radiogroup" aria-label="收款码皮肤"></div>
@@ -770,7 +756,7 @@
                 <section class="card">
                     <div class="card-head">
                         <h2><span class="step">3</span> 收款信息</h2>
-                        <span class="muted" style="margin-left:auto;">显示在码上方（选填）</span>
+                        <span class="muted" style="margin-left:auto;">显示在海报上方（选填）</span>
                     </div>
                     <div class="form-grid">
                         <label for="pay-title">标题
@@ -782,22 +768,6 @@
                     </div>
                 </section>
 
-                <section class="card">
-                    <details class="adv" id="adv-box">
-                        <summary>高级设置：合并码跳转服务地址</summary>
-                        <div class="adv-body">
-                            <div class="field-label">
-                                <label for="base-url">服务地址（需已部署 <code style="font-weight:400;">/pay</code> 跳转函数）</label>
-                                <span class="inline-row">
-                                    <input id="base-url" type="text" value="https://ctool-nav.wangdou.win" spellcheck="false" autocomplete="off" placeholder="https://你的站点域名" />
-                                    <button type="button" class="mini-link" id="use-origin-btn" hidden>使用当前站点</button>
-                                </span>
-                            </div>
-                            <div class="warn-box" id="base-warn">当前地址是 GitHub Pages / 本地地址，无法运行 <code>/pay</code> 跳转函数：请填写已部署 Cloudflare Pages 函数的站点域名，否则扫码后无法跳转。</div>
-                            <p class="note">合并码里写入的是 <code>站点地址/pay?wx=…&amp;ali=…</code>。手机扫码后由跳转页根据 App 自动区分：<b>微信内打开 → 跳微信收款；支付宝内打开 → 跳支付宝收款</b>；系统相机 / 浏览器打开时会提示用微信或支付宝扫一扫。图片只在本机识别和合成，不会上传。</p>
-                        </div>
-                    </details>
-                </section>
             </div>
 
             <div class="right">
@@ -807,23 +777,19 @@
                         <span class="preview-state" id="preview-state">等待导入</span>
                     </div>
                     <div class="poster-frame" id="poster-frame">
-                        <canvas id="poster" width="720" height="1120" aria-label="支微二合一收款码预览"></canvas>
-                    </div>
-                    <div class="link-row">
-                        <input id="pay-url" type="text" readonly placeholder="导入两个收款码后自动生成合并链接" spellcheck="false" aria-label="合并跳转链接" />
-                        <button type="button" class="btn small ghost" id="copy-link">复制链接</button>
+                        <canvas id="poster" width="720" height="1080" aria-label="支微二合一收款码双码海报预览"></canvas>
                     </div>
                     <div class="preview-actions">
-                        <button type="button" class="btn primary main-download">下载 PNG（高清）</button>
+                        <button type="button" class="btn primary main-download">下载海报 PNG（高清）</button>
                     </div>
                     <div class="steps-note">
-                        <span><b>微信扫码：</b>打开微信「扫一扫」，自动跳转到你的微信收款页。</span>
-                        <span><b>支付宝扫码：</b>打开支付宝「扫一扫」，自动跳转到你的支付宝收款页。</span>
-                        <span><b>提示：</b>顾客用哪个 App 扫，就进哪个 App 的收款页；两个收款码需分别来自本人实名账户。</span>
+                        <span><b>微信顾客：</b>打开微信「扫一扫」，扫描海报左侧的微信收款码直接付款。</span>
+                        <span><b>支付宝顾客：</b>打开支付宝「扫一扫」，扫描海报右侧的支付宝收款码直接付款。</span>
+                        <span><b>提示：</b>双码并排、各扫各的码，不生成合并跳转码，也不经过任何中间域名；两个收款码需分别来自本人实名账户。</span>
                     </div>
                     <div class="privacy">
                         <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" style="flex:0 0 auto;margin-top:1px;color:#9aa9bf;"><path fill="currentColor" d="M12 2 4 5v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V5l-8-3Zm0 2.2 6 2.2V11c0 4-2.6 7.8-6 9-3.4-1.2-6-5-6-9V6.4l6-2.2Zm-1 5.8v1.5a1.5 1.5 0 0 0 1 1.4V15h1.5v-2.1a1.5 1.5 0 0 0 1-1.4V10h-3.5Zm1 0h1.5v.7h-1.5V10Z"/></svg>
-                        <span>收款码图片全程在浏览器本地识别、合成，不会上传服务器；合并链接中只包含你的收款链接。</span>
+                        <span>收款码图片全程在浏览器本地识别、排版，不会上传服务器；海报中只有你本人的两个原收款码，不包含任何中转链接或跳转页。</span>
                     </div>
                 </section>
             </div>
@@ -841,23 +807,23 @@
                 <li><span class="hl-wx">微信</span>：我 → 服务 → 收付款 → 二维码收款 → 保存收款码（或截图）。</li>
                 <li><span class="hl-ali">支付宝</span>：首页 → 收钱 → 保存图片（或截图）。</li>
             </ul>
-            <h4>2. 怎么合并？</h4>
+            <h4>2. 怎么生成双码海报？</h4>
             <ol>
-                <li>把微信、支付宝收款码图片分别拖入左侧两个框，工具会自动识别二维码内容。</li>
-                <li>选一款周围皮肤，可填店铺名或收款人名称。</li>
-                <li>点击「下载收款码 PNG」，打印或保存后使用。</li>
+                <li>把微信、支付宝收款码图片分别拖入左侧两个框，工具会自动识别二维码内容；也可以直接粘贴收款码内容。</li>
+                <li>选一款海报皮肤，可填标题、店铺名或收款人名称。</li>
+                <li>点击「下载双码海报 PNG」，打印或保存后使用。</li>
             </ol>
             <h4>3. 顾客怎么付？</h4>
             <ul>
-                <li>顾客用<span class="hl-wx">微信扫一扫</span>或<span class="hl-ali">支付宝扫一扫</span>扫描同一张合并码。</li>
-                <li>合并码会打开本站 <code>/pay</code> 跳转页，按扫码 App 自动跳到对应的收款链接。</li>
-                <li>如果顾客用系统相机扫描，页面会提示其改用微信或支付宝扫一扫。</li>
+                <li><span class="hl-wx">微信顾客</span>打开微信「扫一扫」，扫描海报左侧的微信收款码，直接进入微信原收款页。</li>
+                <li><span class="hl-ali">支付宝顾客</span>打开支付宝「扫一扫」，扫描海报右侧的支付宝收款码，直接进入支付宝原收款页。</li>
+                <li>海报是双码并排，不再生成合并跳转码，也不经过任何中间域名或跳转页。</li>
             </ul>
             <h4>4. 注意事项</h4>
             <ul>
-                <li>合并码依赖已部署 Cloudflare Pages 函数的站点（<code>/pay</code>），可用「高级设置」更换站点域名。</li>
+                <li>两个收款码保留各自的原收款链接，工具只在本机识别内容并按所选皮肤重新排版，不会改写收款码。</li>
                 <li>个人收款码内容有时效性或风控限制，请以实际到账为准；大额收款建议使用商家收款码。</li>
-                <li>请勿把收款码图片发给陌生人代收款，注意资金安全。</li>
+                <li>付款前请核对收款人信息；请勿把收款码图片发给陌生人代收款，注意资金安全。</li>
             </ul>
         </div>
     </div>
@@ -870,9 +836,8 @@
     "use strict";
 
     var W = 720;
-    var H = 1120;
+    var H = 1080;
     var FONT = '"PingFang SC","Microsoft YaHei","Noto Sans SC","Segoe UI",sans-serif';
-    var DEFAULT_BASE = "https://ctool-nav.wangdou.win";
 
     var SKINS = [
         {
@@ -944,16 +909,13 @@
     var aliInput = $("ali-code");
     var titleInput = $("pay-title");
     var merchantInput = $("merchant");
-    var baseInput = $("base-url");
-    var payUrlInput = $("pay-url");
     var posterCanvas = $("poster");
     var previewStateEl = $("preview-state");
-    var baseWarnEl = $("base-warn");
     var skinGrid = $("skin-grid");
 
     var renderSeq = 0;
     var renderTimer = null;
-    var qrCache = { url: "", canvas: null };
+    var qrCache = {};
     var thumbs = { wx: null, ali: null };
     var localToastTimer = null;
 
@@ -978,25 +940,6 @@
         if (/(^|[.\/])qr\.alipay\.com|alipay\.com|alipayobjects\.com|alipaydna\.com/i.test(t)) return "ali";
         if (/wx\.tenpay\.com|weixin\.qq\.com|wechat\.com|wx\.qq\.com|tenpay\.com/i.test(t)) return "wx";
         return "";
-    }
-
-    function buildPayUrl(base, wx, ali) {
-        var b = String(base || "").trim().replace(/\/+$/, "");
-        return b + "/pay?wx=" + encodeURIComponent(wx) + "&ali=" + encodeURIComponent(ali);
-    }
-
-    function normalizeBase(value) {
-        var v = String(value || "").trim().replace(/\/+$/, "");
-        if (!v) return "";
-        try {
-            var u = new URL(v);
-            if (u.protocol !== "http:" && u.protocol !== "https:") return "";
-            if (!u.hostname) return "";
-            if (u.search || u.hash) return "";
-            return v;
-        } catch (e) {
-            return "";
-        }
     }
 
     function currentSkin() {
@@ -1037,7 +980,7 @@
                                 '<span class="mini-pill"><i style="background:' + s.wx + ';"></i>微信</span>' +
                                 '<span class="mini-pill"><i style="background:' + s.ali + ';"></i>支付宝</span>' +
                             '</span>' +
-                            '<span class="mini-qr">' + miniQrSvg() + '</span>' +
+                            '<span class="mini-qr"><span>' + miniQrSvg() + '</span><span>' + miniQrSvg() + '</span></span>' +
                         '</span>' +
                         '<span class="skin-meta"><b>' + s.name + '</b><small>' + s.desc + '</small></span>' +
                     '</span>' +
@@ -1170,7 +1113,7 @@
         } else if (cls === which) {
             setBoxStatus(which, "已就绪", "ok");
             hint.className = "code-hint";
-            hint.textContent = "已识别为" + label + "收款码，将写入合并码";
+            hint.textContent = "已识别为" + label + "收款码，将排入双码海报";
         } else if (cls === other) {
             setBoxStatus(which, "疑似" + otherLabel + "码", "warn");
             hint.className = "code-hint warn";
@@ -1536,7 +1479,63 @@
         ctx.restore();
     }
 
-    function drawPoster(canvas, state, qrCanvas, scale) {
+    function drawCardHeader(ctx, cx, cy, brand, skin) {
+        var label = brand === "wx" ? "微信收款码" : "支付宝收款码";
+        var iconSize = 30;
+        var gap = 8;
+        ctx.save();
+        ctx.font = "700 24px " + FONT;
+        var tw = ctx.measureText(label).width;
+        var start = cx - (iconSize + gap + tw) / 2;
+        if (brand === "wx") drawWechatIcon(ctx, start + iconSize / 2, cy, iconSize, skin.wx, skin.cardBg);
+        else drawAlipayIcon(ctx, start + iconSize / 2, cy, iconSize);
+        ctx.fillStyle = brand === "wx" ? "#078d48" : "#1466e8";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.fillText(label, start + iconSize + gap, cy + 1);
+        ctx.restore();
+    }
+
+    function drawQrPlaceholder(ctx, x, y, size, skin, brand) {
+        ctx.save();
+        roundRectPath(ctx, x, y, size, size, 24);
+        ctx.fillStyle = skin.placeholderBg;
+        ctx.fill();
+        ctx.setLineDash([9, 7]);
+        ctx.strokeStyle = "rgba(130,150,180,.5)";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.strokeStyle = skin.placeholderText;
+        ctx.lineWidth = 4;
+        ctx.lineCap = "round";
+        var cx = x + size / 2;
+        var cy = y + size * 0.42;
+        [[-38, -38, 1, 1], [38, -38, -1, 1], [-38, 38, 1, -1]].forEach(function (c) {
+            ctx.beginPath();
+            ctx.moveTo(cx + c[0] + c[2] * 22, cy + c[1]);
+            ctx.lineTo(cx + c[0], cy + c[1]);
+            ctx.lineTo(cx + c[0], cy + c[1] + c[3] * 22);
+            ctx.stroke();
+        });
+        ctx.fillStyle = skin.placeholderText;
+        [[34, 34, 5], [46, 16, 4], [12, 44, 4]].forEach(function (p) {
+            ctx.beginPath();
+            ctx.arc(cx + p[0], cy + p[1], p[2], 0, Math.PI * 2);
+            ctx.fill();
+        });
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = skin.placeholderText;
+        ctx.font = "700 22px " + FONT;
+        ctx.fillText(brand === "wx" ? "待导入微信收款码" : "待导入支付宝收款码", cx, y + size * 0.78);
+        ctx.font = "500 16px " + FONT;
+        ctx.globalAlpha = 0.86;
+        ctx.fillText("导入后自动排入海报", cx, y + size * 0.88);
+        ctx.restore();
+    }
+
+    function drawPoster(canvas, state, qrWx, qrAli, scale) {
         scale = scale || 1;
         canvas.width = Math.round(W * scale);
         canvas.height = Math.round(H * scale);
@@ -1560,108 +1559,76 @@
         drawDecor(ctx, skin);
 
         // 顶部双平台标识
-        drawTopChip(ctx, 148, 46, 200, 58, "wx", skin);
-        drawTopChip(ctx, 372, 46, 200, 58, "ali", skin);
+        drawTopChip(ctx, 148, 40, 200, 56, "wx", skin);
+        drawTopChip(ctx, 372, 40, 200, 56, "ali", skin);
 
         // 标题与副标题
         var title = state.title || "扫码付款";
-        drawFittedText(ctx, title, W / 2, 162, 610, 58, 38, "800", skin.title);
-        var sub = state.merchant || "微信 · 支付宝 都能扫";
-        drawFittedText(ctx, sub, W / 2, 216, 610, 27, 19, "600", skin.sub);
+        drawFittedText(ctx, title, W / 2, 148, 620, 56, 36, "800", skin.title);
+        var sub = state.merchant || "微信 · 支付宝 各扫各的码";
+        drawFittedText(ctx, sub, W / 2, 196, 620, 26, 18, "600", skin.sub);
 
-        // 收款码卡片
-        ctx.save();
-        ctx.shadowColor = "rgba(0,0,0,.20)";
-        ctx.shadowBlur = 38;
-        ctx.shadowOffsetY = 16;
-        fillRoundRect(ctx, 105, 250, 510, 544, 40, skin.cardBg);
-        ctx.restore();
-        if (skin.cardBorder) {
-            roundRectPath(ctx, 106, 251, 508, 542, 39);
-            ctx.strokeStyle = skin.cardBorder;
-            ctx.lineWidth = 2.5;
-            ctx.stroke();
-        }
-
-        if (qrCanvas) {
+        // 左右两张收款码卡片
+        var cards = [
+            { brand: "wx", x: 36, qr: qrWx },
+            { brand: "ali", x: 374, qr: qrAli }
+        ];
+        var cardY = 244, cardW = 310, cardH = 478, qrSize = 280, qrY = 312;
+        cards.forEach(function (c) {
+            var cx = c.x + cardW / 2;
             ctx.save();
-            ctx.imageSmoothingEnabled = false;
-            ctx.drawImage(qrCanvas, 160, 322, 400, 400);
+            ctx.shadowColor = "rgba(0,0,0,.20)";
+            ctx.shadowBlur = 30;
+            ctx.shadowOffsetY = 14;
+            fillRoundRect(ctx, c.x, cardY, cardW, cardH, 34, skin.cardBg);
             ctx.restore();
-        } else {
-            // 占位区
-            ctx.save();
-            roundRectPath(ctx, 170, 332, 380, 380, 26);
-            ctx.fillStyle = skin.placeholderBg;
-            ctx.fill();
-            ctx.setLineDash([9, 7]);
-            ctx.strokeStyle = "rgba(130,150,180,.5)";
-            ctx.lineWidth = 2;
-            ctx.stroke();
-            ctx.setLineDash([]);
-            // 简笔二维码占位图标
-            ctx.strokeStyle = skin.placeholderText;
-            ctx.lineWidth = 4;
-            ctx.lineCap = "round";
-            var icx = W / 2;
-            var icy = 478;
-            [[-38, -38, 1, 1], [38, -38, -1, 1], [-38, 38, 1, -1]].forEach(function (c) {
-                ctx.beginPath();
-                ctx.moveTo(icx + c[0] + c[2] * 22, icy + c[1]);
-                ctx.lineTo(icx + c[0], icy + c[1]);
-                ctx.lineTo(icx + c[0], icy + c[1] + c[3] * 22);
+            if (skin.cardBorder) {
+                roundRectPath(ctx, c.x + 1, cardY + 1, cardW - 2, cardH - 2, 33);
+                ctx.strokeStyle = skin.cardBorder;
+                ctx.lineWidth = 2.5;
                 ctx.stroke();
-            });
-            ctx.fillStyle = skin.placeholderText;
-            ctx.beginPath();
-            ctx.arc(icx + 34, icy + 34, 5, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.beginPath();
-            ctx.arc(icx + 46, icy + 16, 4, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.beginPath();
-            ctx.arc(icx + 12, icy + 44, 4, 0, Math.PI * 2);
-            ctx.fill();
+            }
+            drawCardHeader(ctx, cx, 284, c.brand, skin);
+            var qx = c.x + (cardW - qrSize) / 2;
+            if (c.qr) {
+                ctx.save();
+                ctx.imageSmoothingEnabled = false;
+                ctx.drawImage(c.qr, qx, qrY, qrSize, qrSize);
+                ctx.restore();
+            } else {
+                drawQrPlaceholder(ctx, qx, qrY, qrSize, skin, c.brand);
+            }
+            ctx.save();
+            ctx.fillStyle = "#8a97aa";
+            ctx.font = "600 19px " + FONT;
             ctx.textAlign = "center";
             ctx.textBaseline = "middle";
-            ctx.fillStyle = skin.placeholderText;
-            ctx.font = "700 27px " + FONT;
-            var msg1, msg2;
-            if (state.status === "badbase") {
-                msg1 = "跳转服务地址有误";
-                msg2 = "请在高级设置中检查地址";
-            } else {
-                msg1 = "待导入收款码";
-                msg2 = "微信 + 支付宝各导入一张后自动生成";
-            }
-            ctx.fillText(msg1, W / 2, 566);
-            ctx.font = "500 18px " + FONT;
-            ctx.globalAlpha = 0.86;
-            ctx.fillText(msg2, W / 2, 604);
+            ctx.fillText(c.brand === "wx" ? "仅限微信扫码付款" : "仅限支付宝扫码付款", cx, 654);
             ctx.restore();
-        }
+        });
 
         // 底部双平台提醒
-        drawRemindPill(ctx, 70, 842, 274, 96, "wx", skin);
-        drawRemindPill(ctx, 376, 842, 274, 96, "ali", skin);
+        drawRemindPill(ctx, 70, 758, 274, 90, "wx", skin);
+        drawRemindPill(ctx, 376, 758, 274, 90, "ali", skin);
 
         // 底部说明
         ctx.save();
         ctx.fillStyle = skin.sub;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.font = "600 24px " + FONT;
-        ctx.fillText("同一张收款码，微信 / 支付宝都能扫", W / 2, 986);
-        ctx.font = "500 18px " + FONT;
+        ctx.font = "700 27px " + FONT;
+        ctx.fillText("一张海报 · 两个收款码", W / 2, 910);
+        ctx.font = "500 20px " + FONT;
         ctx.fillStyle = skin.footer;
-        ctx.fillText("请确认收款人后付款 · 支微二合一收款码", W / 2, 1062);
+        ctx.fillText("微信顾客扫左码 · 支付宝顾客扫右码", W / 2, 954);
+        ctx.font = "500 18px " + FONT;
+        ctx.fillText("请确认收款人后付款 · 支微二合一收款码", W / 2, 1030);
         ctx.restore();
     }
 
-    function getQrCanvas(url) {
-        if (qrCache.url === url && qrCache.canvas) {
-            return Promise.resolve(qrCache.canvas);
-        }
+    function getQrCanvas(which, url) {
+        var key = which + ":" + url;
+        if (qrCache[key]) return Promise.resolve(qrCache[key]);
         var c = document.createElement("canvas");
         return QRCodeLib.toCanvas(c, url, {
             errorCorrectionLevel: "M",
@@ -1669,7 +1636,7 @@
             margin: 4,
             color: { dark: "#000000", light: "#ffffff" }
         }).then(function () {
-            qrCache = { url: url, canvas: c };
+            qrCache[key] = c;
             return c;
         });
     }
@@ -1677,23 +1644,13 @@
     function getState() {
         var wx = wxInput.value.trim();
         var ali = aliInput.value.trim();
-        var baseRaw = baseInput.value.trim();
-        var base = normalizeBase(baseRaw);
         var both = !!(wx && ali);
-        var status = "missing";
-        if (both) status = base ? "ok" : "badbase";
-        else if (!base) status = "badbase";
-        var url = "";
-        if (status === "ok") url = buildPayUrl(base, wx, ali);
         return {
             wx: wx,
             ali: ali,
-            base: base,
-            baseRaw: baseRaw,
             both: both,
-            status: status,
-            ready: status === "ok",
-            url: url,
+            ready: both,
+            status: both ? "ok" : "missing",
             title: titleInput.value.trim(),
             merchant: merchantInput.value.trim(),
             skin: currentSkin()
@@ -1708,40 +1665,25 @@
     async function updatePreview() {
         var reqId = ++renderSeq;
         var state = getState();
-        payUrlInput.value = state.url;
-        var baseHost = "";
-        try { baseHost = new URL(state.base || state.baseRaw).hostname; } catch (e) { baseHost = ""; }
-        var warnHtml = "";
-        if (state.baseRaw && !state.base) {
-            warnHtml = "服务地址格式不正确：请填写以 http(s):// 开头、不含查询参数的完整站点地址，例如 https://example.com 。";
-        } else if (state.base && /(^|\.)github\.io$/i.test(baseHost)) {
-            warnHtml = "当前地址是 GitHub Pages，静态托管无法运行 <code>/pay</code> 跳转函数：请填写已部署 Cloudflare Pages 函数的站点域名，否则扫码后无法跳转。";
-        } else if (state.base && /^(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])$/i.test(baseHost)) {
-            warnHtml = "当前地址是本地地址，手机扫码无法访问 <code>/pay</code> 跳转函数：请填写已部署到公网的站点域名，否则扫码后无法跳转。";
-        }
-        baseWarnEl.innerHTML = warnHtml;
-        baseWarnEl.classList.toggle("show", !!warnHtml);
         if (!state.wx && !state.ali) {
             setPreviewState("等待导入", "");
         } else if (!state.wx || !state.ali) {
             setPreviewState("还差一个收款码", "");
-        } else if (!state.base) {
-            setPreviewState("跳转地址有误", "error");
         } else {
-            setPreviewState("已生成 · 双平台通用", "ok");
+            setPreviewState("已生成 · 双码并排", "ok");
         }
-        var qr = null;
-        if (state.ready) {
-            try {
-                qr = await getQrCanvas(state.url);
-            } catch (err) {
-                if (reqId !== renderSeq) return;
-                setPreviewState("二维码生成失败", "error");
-                qr = null;
-            }
+        var qrWx = null, qrAli = null, failed = false;
+        if (state.wx) {
+            try { qrWx = await getQrCanvas("wx", state.wx); }
+            catch (err) { failed = true; }
+        }
+        if (state.ali) {
+            try { qrAli = await getQrCanvas("ali", state.ali); }
+            catch (err) { failed = true; }
         }
         if (reqId !== renderSeq) return;
-        drawPoster(posterCanvas, state, qr, 1);
+        if (failed) setPreviewState("二维码生成失败", "error");
+        drawPoster(posterCanvas, state, qrWx, qrAli, 1);
     }
 
     function scheduleRender() {
@@ -1758,19 +1700,19 @@
     async function exportPosterData() {
         var state = getState();
         if (!state.ready) {
-            if (!state.wx || !state.ali) toast("请先导入微信和支付宝收款码");
-            else if (!state.base) toast("请在高级设置中填写正确的跳转服务地址");
+            toast("请先导入微信和支付宝收款码");
             return null;
         }
-        var qr;
+        var qrWx, qrAli;
         try {
-            qr = await getQrCanvas(state.url);
+            qrWx = await getQrCanvas("wx", state.wx);
+            qrAli = await getQrCanvas("ali", state.ali);
         } catch (e) {
-            toast("二维码生成失败，请检查内容后重试");
+            toast("二维码生成失败，请检查收款码内容后重试");
             return null;
         }
         var out = document.createElement("canvas");
-        drawPoster(out, state, qr, 3);
+        drawPoster(out, state, qrWx, qrAli, 3);
         return out;
     }
 
@@ -1794,7 +1736,7 @@
             a.click();
             document.body.removeChild(a);
             setTimeout(function () { URL.revokeObjectURL(url); }, 2500);
-            toast("已下载高清收款码 PNG（2K 分辨率）");
+            toast("已下载高清双码海报 PNG（2K 分辨率）");
         } catch (e) {
             toast("导出失败：" + ((e && e.message) || "请重试"));
         } finally {
@@ -1805,20 +1747,20 @@
     function state2Name() {
         var st = getState();
         var merchant = (st.merchant || "").replace(/[\\/:*?"<>|\s]+/g, "").slice(0, 12);
-        return "支微二合一收款码" + (merchant ? "-" + merchant : "") + "-" + st.skin.id + ".png";
+        return "支微二合一收款码-双码海报" + (merchant ? "-" + merchant : "") + "-" + st.skin.id + ".png";
     }
 
     async function printPoster() {
         var st = getState();
         if (!st.ready) {
-            if (!st.wx || !st.ali) toast("请先导入微信和支付宝收款码");
-            else if (!st.base) toast("请在高级设置中填写正确的跳转服务地址");
+            toast("请先导入微信和支付宝收款码");
             return;
         }
         try {
-            var qr = await getQrCanvas(st.url);
+            var qrWx = await getQrCanvas("wx", st.wx);
+            var qrAli = await getQrCanvas("ali", st.ali);
             var out = document.createElement("canvas");
-            drawPoster(out, st, qr, 2);
+            drawPoster(out, st, qrWx, qrAli, 2);
             var data = out.toDataURL("image/png");
             var w = window.open("", "_blank");
             if (!w) {
@@ -1890,8 +1832,6 @@
         });
         titleInput.addEventListener("input", scheduleRender);
         merchantInput.addEventListener("input", scheduleRender);
-        baseInput.addEventListener("input", scheduleRender);
-        baseInput.addEventListener("change", scheduleRender);
 
         skinGrid.addEventListener("change", function (e) {
             if (e.target && e.target.name === "skin") scheduleRender();
@@ -1942,25 +1882,6 @@
             }
         });
 
-        $("copy-link").addEventListener("click", function () {
-            var url = payUrlInput.value.trim();
-            if (!url) {
-                toast("还没有可复制的合并链接，请先导入两个收款码");
-                return;
-            }
-            if (window.ToolCopy && window.ToolCopy.copy) {
-                window.ToolCopy.copy(url, { successMsg: "合并链接已复制" });
-            } else {
-                try {
-                    payUrlInput.select();
-                    document.execCommand("copy");
-                    toast("合并链接已复制");
-                } catch (e) {
-                    toast("复制失败，请手动复制");
-                }
-            }
-        });
-
         document.querySelectorAll(".main-download").forEach(function (b) {
             b.addEventListener("click", downloadPoster);
         });
@@ -1971,35 +1892,14 @@
             aliInput.value = "";
             titleInput.value = "扫码付款";
             merchantInput.value = "";
-            baseInput.value = DEFAULT_BASE;
             clearThumb("wx");
             clearThumb("ali");
             var fresh = skinGrid.querySelector('input[name="skin"][value="fresh"]');
             if (fresh) fresh.checked = true;
-            qrCache = { url: "", canvas: null };
+            qrCache = {};
             refreshAll();
             if (window.ToolCopy && window.ToolCopy.toast) window.ToolCopy.toast("已清空");
         });
-
-        // 使用当前站点按钮
-        var useOriginBtn = $("use-origin-btn");
-        try {
-            if (/^https?:$/.test(location.protocol) &&
-                !/^(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])$/i.test(location.hostname) &&
-                !/(^|\.)github\.io$/i.test(location.hostname) &&
-                location.origin && location.origin !== "null") {
-                if (location.origin !== DEFAULT_BASE) {
-                    useOriginBtn.hidden = false;
-                    useOriginBtn.addEventListener("click", function () {
-                        baseInput.value = location.origin;
-                        scheduleRender();
-                        toast("已填入当前站点地址");
-                    });
-                } else {
-                    useOriginBtn.hidden = true;
-                }
-            }
-        } catch (e) { /* ignore */ }
 
         // 使用说明弹窗
         var modal = $("howto-modal");
@@ -2034,7 +1934,6 @@
         // 若页面被恢复表单数据，刷新一次
         window.__toolNavRestoreForm = function () { refreshAll(); };
 
-        if (!baseInput.value.trim()) baseInput.value = DEFAULT_BASE;
         refreshAll();
     }
 
