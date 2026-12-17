@@ -4095,11 +4095,17 @@
                 LCASE: "LOWER",
                 UCASE: "UPPER",
                 CHAR_LENGTH: "LENGTH",
+                CHARACTER_LENGTH: "LENGTH",
                 SUBSTRING: "SUBSTR",
                 LEFT: "MYSQL_LEFT",
                 RIGHT: "MYSQL_RIGHT",
                 REPEAT: "MYSQL_REPEAT",
-                DATEDIFF: "MYSQL_DATEDIFF"
+                DATEDIFF: "MYSQL_DATEDIFF",
+                ADDDATE: "MYSQL_ADDDATE",
+                SUBDATE: "MYSQL_SUBDATE",
+                TRUNCATE: "MYSQL_TRUNCATE",
+                INSERT: "MYSQL_INSERT",
+                DATABASE: "MYSQL_DATABASE"
             };
 
             var MYSQL_MONTH_NAMES = ["January", "February", "March", "April", "May", "June",
@@ -4502,6 +4508,518 @@
                 return cur;
             }
 
+            /* ---------- MySQL 兼容函数扩展（MySQL 模式） ---------- */
+
+            /** CHAR_LENGTH / CHARACTER_LENGTH：按字符（码点）计数。 */
+            function mysqlCharLength(v) {
+                if (mysqlIsBlank(v)) return null;
+                return Array.from(String(v)).length;
+            }
+
+            /** OCTET_LENGTH：UTF-8 字节数。 */
+            function mysqlByteLength(v) {
+                if (mysqlIsBlank(v)) return null;
+                var s = String(v);
+                var bytes = 0;
+                for (var i = 0; i < s.length; i++) {
+                    var c = s.charCodeAt(i);
+                    if (c < 0x80) bytes += 1;
+                    else if (c < 0x800) bytes += 2;
+                    else if (c >= 0xD800 && c <= 0xDBFF) { bytes += 4; i++; }
+                    else bytes += 3;
+                }
+                return bytes;
+            }
+
+            function mysqlOrd(v) {
+                if (mysqlIsBlank(v)) return null;
+                var s = String(v);
+                if (!s) return 0;
+                return s.codePointAt(0);
+            }
+
+            function mysqlSpace(n) {
+                if (mysqlIsBlank(n)) return null;
+                var k = Math.trunc(Number(n) || 0);
+                if (!isFinite(k) || k <= 0) return "";
+                return new Array(k + 1).join(" ");
+            }
+
+            function mysqlStrcmp(a, b) {
+                if (mysqlIsBlank(a) || mysqlIsBlank(b)) return null;
+                var x = String(a);
+                var y = String(b);
+                if (x === y) return 0;
+                return x < y ? -1 : 1;
+            }
+
+            function mysqlSoundex(v) {
+                if (mysqlIsBlank(v)) return null;
+                var s = String(v).toUpperCase();
+                var map = { B: "1", F: "1", P: "1", V: "1", C: "2", G: "2", J: "2", K: "2", Q: "2", S: "2", X: "2", Z: "2", D: "3", T: "3", L: "4", M: "5", N: "5", R: "6" };
+                var out = "";
+                var prev = "";
+                for (var i = 0; i < s.length; i++) {
+                    var ch = s.charAt(i);
+                    if (!/[A-Z]/.test(ch)) continue;
+                    var code = map[ch] || "";
+                    if (!out) { out = ch; prev = code; continue; }
+                    if (ch === "H" || ch === "W") continue;
+                    if (code && code !== prev) out += code;
+                    prev = code;
+                }
+                if (!out) return "";
+                while (out.length < 4) out += "0";
+                return out.slice(0, 4);
+            }
+
+            function mysqlElt() {
+                var args = Array.prototype.slice.call(arguments);
+                if (!args.length) return null;
+                var n = Math.trunc(Number(args[0]));
+                if (!isFinite(n) || n < 1 || n >= args.length) return null;
+                return args[n];
+            }
+
+            function mysqlField() {
+                var args = Array.prototype.slice.call(arguments);
+                if (!args.length) return null;
+                var needle = args[0];
+                if (mysqlIsBlank(needle)) return null;
+                for (var i = 1; i < args.length; i++) {
+                    if (!mysqlIsBlank(args[i]) && String(args[i]) === String(needle)) return i;
+                }
+                return 0;
+            }
+
+            function mysqlFormat(value, digits) {
+                if (mysqlIsBlank(value)) return null;
+                var d = mysqlIsBlank(digits) ? 0 : Math.trunc(Number(digits) || 0);
+                if (d < 0) d = 0;
+                var num = Number(value);
+                if (!isFinite(num)) return null;
+                var factor = Math.pow(10, d);
+                var rounded = Math.round((Math.abs(num) + Number.EPSILON) * factor) / factor;
+                var fixed = rounded.toFixed(d);
+                var parts = fixed.split(".");
+                var intPart = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+                return (num < 0 ? "-" : "") + intPart + (parts.length > 1 ? "." + parts[1] : "");
+            }
+
+            function mysqlQuote(v) {
+                if (mysqlIsBlank(v)) return "NULL";
+                var s = String(v).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+                return "'" + s + "'";
+            }
+
+            /** INSERT(str, pos, len, newstr)：MySQL 的字符串替换函数（1 起始位置）。 */
+            function mysqlInsertStr(str, pos, len, newstr) {
+                if (mysqlIsBlank(str) || mysqlIsBlank(pos) || mysqlIsBlank(len) || mysqlIsBlank(newstr)) return null;
+                var s = String(str);
+                var p = Math.trunc(Number(pos));
+                var l = Math.max(0, Math.trunc(Number(len) || 0));
+                if (!isFinite(p) || p < 1 || p > s.length + 1) return s;
+                return s.slice(0, p - 1) + String(newstr) + s.slice(p - 1 + l);
+            }
+
+            function mysqlTruncateNumber(value, digits) {
+                if (mysqlIsBlank(value)) return null;
+                var d = mysqlIsBlank(digits) ? 0 : Math.trunc(Number(digits) || 0);
+                var n = Number(value);
+                if (!isFinite(n)) return null;
+                var f = Math.pow(10, Math.abs(d));
+                return d >= 0 ? Math.trunc(n * f) / f : Math.trunc(n / f) * f;
+            }
+
+            /** TRIM(LEADING/TRAILING/BOTH rem FROM str) 的落地实现。 */
+            function mysqlTrimCustom(str, rem, mode) {
+                if (mysqlIsBlank(str)) return null;
+                if (mysqlIsBlank(rem)) rem = " ";
+                var s = String(str);
+                var r = String(rem);
+                if (!r) return s;
+                var m = String(mode || "BOTH").toUpperCase();
+                if (m === "LEADING" || m === "BOTH") {
+                    while (s.indexOf(r) === 0) s = s.slice(r.length);
+                }
+                if (m === "TRAILING" || m === "BOTH") {
+                    while (s.length >= r.length && s.slice(s.length - r.length) === r) s = s.slice(0, s.length - r.length);
+                }
+                return s;
+            }
+
+            function mysqlPow(x, y) {
+                if (mysqlIsBlank(x) || mysqlIsBlank(y)) return null;
+                var n = Math.pow(Number(x), Number(y));
+                return isFinite(n) || Number.isNaN(n) ? n : null;
+            }
+
+            function mysqlLn(x) {
+                if (mysqlIsBlank(x)) return null;
+                var n = Number(x);
+                if (!(n > 0)) return null;
+                return Math.log(n);
+            }
+
+            function mysqlLog() {
+                var args = Array.prototype.slice.call(arguments);
+                if (!args.length) return null;
+                for (var i = 0; i < args.length; i++) if (mysqlIsBlank(args[i])) return null;
+                if (args.length >= 2) {
+                    var b = Number(args[0]);
+                    var v = Number(args[1]);
+                    if (!(b > 0) || b === 1 || !(v > 0)) return null;
+                    return Math.log(v) / Math.log(b);
+                }
+                var n = Number(args[0]);
+                return n > 0 ? Math.log(n) : null;
+            }
+
+            function mysqlLog10(x) {
+                if (mysqlIsBlank(x)) return null;
+                var n = Number(x);
+                return n > 0 ? Math.log(n) / Math.LN10 : null;
+            }
+
+            function mysqlLog2(x) {
+                if (mysqlIsBlank(x)) return null;
+                var n = Number(x);
+                return n > 0 ? Math.log(n) / Math.LN2 : null;
+            }
+
+            function mysqlSign(x) {
+                if (mysqlIsBlank(x)) return null;
+                var n = Number(x);
+                if (!isFinite(n)) return null;
+                return n > 0 ? 1 : (n < 0 ? -1 : 0);
+            }
+
+            function mysqlMath1(fn) {
+                return function (x) {
+                    if (mysqlIsBlank(x)) return null;
+                    var n = Number(x);
+                    if (!isFinite(n)) return null;
+                    return fn(n);
+                };
+            }
+
+            function mysqlClockPart(v, idx) {
+                if (mysqlIsBlank(v)) return null;
+                if (typeof v === "string") {
+                    var m = /(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?/.exec(v);
+                    if (m) return Number(m[idx] || 0);
+                }
+                var d = mysqlToDate(v);
+                if (!d) return null;
+                return idx === 1 ? d.getHours() : (idx === 2 ? d.getMinutes() : d.getSeconds());
+            }
+
+            function mysqlCurTime() {
+                var d = new Date();
+                return mysqlPadZero(d.getHours(), 2) + ":" + mysqlPadZero(d.getMinutes(), 2) + ":" + mysqlPadZero(d.getSeconds(), 2);
+            }
+
+            function mysqlTimePart(v) {
+                if (mysqlIsBlank(v)) return null;
+                if (typeof v === "string") {
+                    var m = /(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?/.exec(v);
+                    if (m) return mysqlPadZero(m[1], 2) + ":" + mysqlPadZero(m[2], 2) + ":" + mysqlPadZero(m[3] || 0, 2);
+                }
+                var d = mysqlToDate(v);
+                if (!d) return null;
+                return mysqlPadZero(d.getHours(), 2) + ":" + mysqlPadZero(d.getMinutes(), 2) + ":" + mysqlPadZero(d.getSeconds(), 2);
+            }
+
+            /** MySQL DAYOFWEEK：周日=1 … 周六=7（与 JS getDay() 差 1）。 */
+            function mysqlDayOfWeek(v) {
+                var d = mysqlToDate(v);
+                return d ? d.getDay() + 1 : null;
+            }
+
+            /** MySQL WEEKDAY：周一=0 … 周日=6。 */
+            function mysqlWeekDay(v) {
+                var d = mysqlToDate(v);
+                return d ? (d.getDay() + 6) % 7 : null;
+            }
+
+            function mysqlDayOfYear(v) {
+                var d = mysqlToDate(v);
+                if (!d) return null;
+                var y = d.getFullYear();
+                return Math.floor((Date.UTC(y, d.getMonth(), d.getDate()) - Date.UTC(y, 0, 1)) / 86400000) + 1;
+            }
+
+            /** 默认 mode=0：周日为一周第一天，首个含周日的周为第 1 周。 */
+            function mysqlWeekNum(v) {
+                var d = mysqlToDate(v);
+                if (!d) return null;
+                var y = d.getFullYear();
+                var jan1Day = new Date(y, 0, 1).getDay();
+                var doy = mysqlDayOfYear(d);
+                return Math.floor((doy - 1 + jan1Day) / 7);
+            }
+
+            function mysqlQuarter(v) {
+                var d = mysqlToDate(v);
+                return d ? Math.floor(d.getMonth() / 3) + 1 : null;
+            }
+
+            function mysqlMonthName(v) {
+                var d = mysqlToDate(v);
+                return d ? MYSQL_MONTH_NAMES[d.getMonth()] : null;
+            }
+
+            function mysqlDayName(v) {
+                var d = mysqlToDate(v);
+                return d ? MYSQL_WEEKDAY_NAMES[d.getDay()] : null;
+            }
+
+            /** EXTRACT(unit FROM date) 的实现。 */
+            function mysqlExtract(unit, v) {
+                if (mysqlIsBlank(unit) || mysqlIsBlank(v)) return null;
+                var u = String(unit).replace(/['"\s]/g, "").toUpperCase();
+                var d = mysqlToDate(v);
+                if (!d) return null;
+                switch (u) {
+                    case "YEAR": return d.getFullYear();
+                    case "QUARTER": return Math.floor(d.getMonth() / 3) + 1;
+                    case "MONTH": return d.getMonth() + 1;
+                    case "WEEK": return mysqlWeekNum(d);
+                    case "DAY": return d.getDate();
+                    case "HOUR": return d.getHours();
+                    case "MINUTE": return d.getMinutes();
+                    case "SECOND": return d.getSeconds();
+                    case "DAYOFYEAR": return mysqlDayOfYear(d);
+                    case "DAYOFWEEK": return d.getDay() + 1;
+                    case "WEEKDAY": return (d.getDay() + 6) % 7;
+                    default: return null;
+                }
+            }
+
+            /** 把 Date 输出成 MySQL 的 datetime 字符串，便于与单元格字符串比较。 */
+            function mysqlFormatDateTimeStr(d) {
+                if (!d) return null;
+                return d.getFullYear() + "-" + mysqlPadZero(d.getMonth() + 1, 2) + "-" + mysqlPadZero(d.getDate(), 2)
+                    + " " + mysqlPadZero(d.getHours(), 2) + ":" + mysqlPadZero(d.getMinutes(), 2) + ":" + mysqlPadZero(d.getSeconds(), 2);
+            }
+
+            /** DATE_ADD / DATE_SUB：按本地日历计算，月末自动收口（3/31 + 1 MONTH = 4/30）。 */
+            function mysqlDateAddByUnit(v, amount, unit, sign) {
+                var d = mysqlToDate(v);
+                if (!d) return null;
+                var n = Number(amount);
+                if (!isFinite(n)) return null;
+                n = n * (sign || 1);
+                var out = new Date(d.getTime());
+                var u = String(unit || "day").toLowerCase();
+                if (u === "year" || u === "years") {
+                    var yDay = out.getDate();
+                    var yMonth = out.getMonth();
+                    var targetYear = out.getFullYear() + n;
+                    out.setDate(1);
+                    out.setFullYear(targetYear);
+                    out.setMonth(yMonth);
+                    var yLast = new Date(targetYear, yMonth + 1, 0).getDate();
+                    out.setDate(Math.min(yDay, yLast));
+                } else if (u === "quarter" || u === "quarters") {
+                    var qDay = out.getDate();
+                    out.setDate(1);
+                    out.setMonth(out.getMonth() + n * 3);
+                    var qLast = new Date(out.getFullYear(), out.getMonth() + 1, 0).getDate();
+                    out.setDate(Math.min(qDay, qLast));
+                } else if (u === "month" || u === "months") {
+                    var day = out.getDate();
+                    var targetMonth = out.getMonth() + n;
+                    out.setDate(1);
+                    out.setMonth(targetMonth);
+                    var lastDay = new Date(out.getFullYear(), out.getMonth() + 1, 0).getDate();
+                    out.setDate(Math.min(day, lastDay));
+                } else if (u === "week" || u === "weeks") {
+                    out.setDate(out.getDate() + n * 7);
+                } else if (u === "hour" || u === "hours") {
+                    out.setHours(out.getHours() + n);
+                } else if (u === "minute" || u === "minutes") {
+                    out.setMinutes(out.getMinutes() + n);
+                } else if (u === "second" || u === "seconds") {
+                    out.setSeconds(out.getSeconds() + n);
+                } else {
+                    out.setDate(out.getDate() + n);
+                }
+                return mysqlFormatDateTimeStr(out);
+            }
+
+            /** ADDDATE/SUBDATE：第二个参数可以是天数，也可以是 INTERVAL。 */
+            function mysqlAddDateDays(v, n, sign) {
+                var d = mysqlToDate(v);
+                if (!d) return null;
+                var amount;
+                var unit = "day";
+                if (Array.isArray(n)) {
+                    amount = Number(n[0]);
+                    unit = String(n[1] || "day").toLowerCase();
+                } else if (n && typeof n === "object") {
+                    if (n.value !== undefined) amount = Number(n.value);
+                    else if (n[0] !== undefined) amount = Number(n[0]);
+                    else amount = Number(n);
+                    unit = String(n.unit || n[1] || "day").toLowerCase();
+                } else {
+                    amount = Number(n);
+                }
+                if (!isFinite(amount)) return null;
+                amount = amount * (sign || 1);
+                var out = new Date(d.getTime());
+                if (unit.indexOf("year") === 0) out.setFullYear(out.getFullYear() + amount);
+                else if (unit.indexOf("month") === 0) out.setMonth(out.getMonth() + amount);
+                else if (unit.indexOf("week") === 0) out.setDate(out.getDate() + amount * 7);
+                else if (unit.indexOf("hour") === 0) out.setHours(out.getHours() + amount);
+                else if (unit.indexOf("minute") === 0) out.setMinutes(out.getMinutes() + amount);
+                else if (unit.indexOf("second") === 0) out.setSeconds(out.getSeconds() + amount);
+                else out.setDate(out.getDate() + amount);
+                return mysqlFormatDateTimeStr(out);
+            }
+
+            function mysqlTimestamp(v) {
+                if (mysqlIsBlank(v)) return null;
+                return mysqlToDate(v);
+            }
+
+            function mysqlMakeDate(year, dayOfYear) {
+                if (mysqlIsBlank(year) || mysqlIsBlank(dayOfYear)) return null;
+                var y = Math.trunc(Number(year));
+                var doy = Math.trunc(Number(dayOfYear));
+                if (!isFinite(y) || !isFinite(doy) || doy <= 0) return null;
+                var d = new Date(y, 0, 1);
+                d.setDate(doy);
+                if (d.getFullYear() !== y && doy > 366) return null;
+                return d;
+            }
+
+            function mysqlPeriodValue(p) {
+                var n = Number(p);
+                if (!isFinite(n)) return null;
+                var y = Math.floor(n / 100);
+                var m = Math.trunc(n % 100);
+                if (m < 1 || m > 12) return null;
+                return y * 12 + (m - 1);
+            }
+
+            function mysqlPeriodDiff(p1, p2) {
+                if (mysqlIsBlank(p1) || mysqlIsBlank(p2)) return null;
+                var a = mysqlPeriodValue(p1);
+                var b = mysqlPeriodValue(p2);
+                if (a === null || b === null) return null;
+                return a - b;
+            }
+
+            function mysqlPeriodAdd(p, n) {
+                if (mysqlIsBlank(p) || mysqlIsBlank(n)) return null;
+                var a = mysqlPeriodValue(p);
+                if (a === null) return null;
+                a += Math.trunc(Number(n) || 0);
+                var y = Math.floor(a / 12);
+                return y * 100 + (a % 12) + 1;
+            }
+
+            function mysqlJsonUnquote(v) {
+                if (mysqlIsBlank(v)) return null;
+                var s = String(v);
+                if (s.length >= 2 && s.charAt(0) === '"' && s.charAt(s.length - 1) === '"') {
+                    try { return JSON.parse(s); } catch (e) { return s.slice(1, -1); }
+                }
+                return s;
+            }
+
+            function mysqlCastInt(v) {
+                if (mysqlIsBlank(v)) return null;
+                if (typeof v === "boolean") return v ? 1 : 0;
+                if (typeof v === "number") return isFinite(v) ? Math.trunc(v) : 0;
+                var s = String(v).trim();
+                var m = /^[-+]?\d+/.exec(s);
+                if (m) {
+                    var n = parseInt(m[0], 10);
+                    return isFinite(n) ? n : 0;
+                }
+                var f = Number(s);
+                return isFinite(f) ? Math.trunc(f) : 0;
+            }
+
+            function mysqlDiv(a, b) {
+                if (mysqlIsBlank(a) || mysqlIsBlank(b)) return null;
+                var x = Number(a);
+                var y = Number(b);
+                if (!isFinite(x) || !isFinite(y) || y === 0) return null;
+                return Math.trunc(x / y);
+            }
+
+            function mysqlVersion() { return "8.0.0-ExcelSQL"; }
+            function mysqlDatabase() { return "excel"; }
+
+            function installMysqlExtraFunctions() {
+                if (!window.alasql || !window.alasql.fn) return;
+                var fn = window.alasql.fn;
+                fn.CHARACTER_LENGTH = mysqlCharLength;
+                fn.CHAR_LENGTH = mysqlCharLength;
+                fn.OCTET_LENGTH = mysqlByteLength;
+                fn.BIT_LENGTH = function (v) { var b = mysqlByteLength(v); return b === null ? null : b * 8; };
+                fn.ORD = mysqlOrd;
+                fn.SPACE = mysqlSpace;
+                fn.STRCMP = mysqlStrcmp;
+                fn.SOUNDEX = mysqlSoundex;
+                fn.ELT = mysqlElt;
+                fn.FIELD = mysqlField;
+                fn.FORMAT = mysqlFormat;
+                fn.QUOTE = mysqlQuote;
+                fn.MYSQL_INSERT = mysqlInsertStr;
+                fn.MYSQL_TRUNCATE = mysqlTruncateNumber;
+                fn.MYSQL_TRIM = mysqlTrimCustom;
+                fn.POW = mysqlPow;
+                fn.LN = mysqlLn;
+                fn.LOG = mysqlLog;
+                fn.LOG10 = mysqlLog10;
+                fn.LOG2 = mysqlLog2;
+                fn.PI = function () { return Math.PI; };
+                fn.RAND = function () { return Math.random(); };
+                fn.SIGN = mysqlSign;
+                fn.DEGREES = mysqlMath1(function (x) { return x * 180 / Math.PI; });
+                fn.RADIANS = mysqlMath1(function (x) { return x * Math.PI / 180; });
+                fn.SIN = mysqlMath1(Math.sin);
+                fn.COS = mysqlMath1(Math.cos);
+                fn.TAN = mysqlMath1(Math.tan);
+                fn.ASIN = mysqlMath1(Math.asin);
+                fn.ACOS = mysqlMath1(Math.acos);
+                fn.ATAN = mysqlMath1(Math.atan);
+                fn.ATAN2 = function (y, x) { if (mysqlIsBlank(y) || mysqlIsBlank(x)) return null; return Math.atan2(Number(y), Number(x)); };
+                fn.COT = mysqlMath1(function (x) { return 1 / Math.tan(x); });
+                fn.HOUR = function (v) { return mysqlClockPart(v, 1); };
+                fn.MINUTE = function (v) { return mysqlClockPart(v, 2); };
+                fn.SECOND = function (v) { return mysqlClockPart(v, 3); };
+                fn.CURTIME = mysqlCurTime;
+                fn.SYSDATE = function () { return new Date(); };
+                fn.TIME = mysqlTimePart;
+                fn.DAYOFWEEK = mysqlDayOfWeek;
+                fn.WEEKDAY = mysqlWeekDay;
+                fn.DAYOFYEAR = mysqlDayOfYear;
+                fn.WEEK = mysqlWeekNum;
+                fn.QUARTER = mysqlQuarter;
+                fn.MONTHNAME = mysqlMonthName;
+                fn.DAYNAME = mysqlDayName;
+                fn.MYSQL_EXTRACT = mysqlExtract;
+                fn.MYSQL_DATE_ADD = function (v, n, u) { return mysqlDateAddByUnit(v, n, u, 1); };
+                fn.MYSQL_DATE_SUB = function (v, n, u) { return mysqlDateAddByUnit(v, n, u, -1); };
+                fn.MYSQL_ADDDATE = function (v, n) { return mysqlAddDateDays(v, n, 1); };
+                fn.MYSQL_SUBDATE = function (v, n) { return mysqlAddDateDays(v, n, -1); };
+                fn.TIMESTAMP = mysqlTimestamp;
+                fn.MAKEDATE = mysqlMakeDate;
+                fn.PERIOD_DIFF = mysqlPeriodDiff;
+                fn.PERIOD_ADD = mysqlPeriodAdd;
+                fn.JSON_UNQUOTE = mysqlJsonUnquote;
+                fn.VERSION = mysqlVersion;
+                fn.MYSQL_DATABASE = mysqlDatabase;
+                fn.MYSQL_CAST_INT = mysqlCastInt;
+                fn.MYSQL_DIV = mysqlDiv;
+                fn.ISNULL = function (v) { return mysqlIsBlank(v) ? 1 : 0; };
+            }
+
             var MYSQL_COMPAT_INSTALLED = false;
             var MYSQL_AGG_INSTALLED = false;
             /** GROUP_CONCAT 分隔符编码：MYSQL_GC 把「分隔符 + 值」编码成一个字符串，聚合时再解回来。 */
@@ -4571,6 +5089,7 @@
                 fn.CONV = mysqlConv;
                 fn.HEX = mysqlHex;
                 fn.JSON_EXTRACT = mysqlJsonExtract;
+                installMysqlExtraFunctions();
                 installMysqlGroupConcatAggregate();
                 MYSQL_COMPAT_INSTALLED = true;
             }
@@ -4819,10 +5338,651 @@
                 return out;
             }
 
+            /** 去掉 MySQL 风格的 # 行注释（不动字符串 / 反引号 / 方括号标识符）。 */
+            function stripMysqlHashComments(sql) {
+                var text = String(sql || "");
+                var out = "";
+                var i = 0;
+                var n = text.length;
+                var state = "normal";
+                while (i < n) {
+                    var ch = text.charAt(i);
+                    if (state === "normal") {
+                        if (ch === "'") { state = "single"; out += ch; i++; continue; }
+                        if (ch === '"') { state = "double"; out += ch; i++; continue; }
+                        if (ch === "`") { state = "backtick"; out += ch; i++; continue; }
+                        if (ch === "[") { state = "bracket"; out += ch; i++; continue; }
+                        if (ch === "#") {
+                            while (i < n && text.charAt(i) !== "\n" && text.charAt(i) !== "\r") i++;
+                            out += " ";
+                            continue;
+                        }
+                        out += ch;
+                        i++;
+                        continue;
+                    }
+                    out += ch;
+                    if (state === "single") {
+                        if (ch === "\\" && i + 1 < n) { out += text.charAt(i + 1); i += 2; continue; }
+                        if (ch === "'") {
+                            if (text.charAt(i + 1) === "'") { out += "'"; i += 2; continue; }
+                            state = "normal";
+                        }
+                    } else if (state === "double") {
+                        if (ch === "\\" && i + 1 < n) { out += text.charAt(i + 1); i += 2; continue; }
+                        if (ch === '"') {
+                            if (text.charAt(i + 1) === '"') { out += '"'; i += 2; continue; }
+                            state = "normal";
+                        }
+                    } else if (state === "backtick" && ch === "`") state = "normal";
+                    else if (state === "bracket" && ch === "]") state = "normal";
+                    i++;
+                }
+                return out;
+            }
+
+            /** 从已输出文本尾部摘出左操作数（简单标识符 / 字符串 / 括号表达式）。 */
+            function takeLeftOperandFromOut(out) {
+                var text = String(out || "");
+                var end = text.length;
+                while (end > 0 && /\s/.test(text.charAt(end - 1))) end--;
+                if (!end) return { expr: "", rest: out };
+                var endCh = text.charAt(end - 1);
+                var start = end;
+                if (endCh === "]") {
+                    var lb = text.lastIndexOf("[", end - 1);
+                    if (lb >= 0) start = lb;
+                } else if (endCh === ")") {
+                    var depth = 0;
+                    for (var j = end - 1; j >= 0; j--) {
+                        var cj = text.charAt(j);
+                        if (cj === ")") depth++;
+                        else if (cj === "(") {
+                            depth--;
+                            if (depth === 0) { start = j; break; }
+                        }
+                    }
+                    while (start > 0 && /[A-Za-z0-9_$]/.test(text.charAt(start - 1))) start--;
+                } else if (endCh === "'" || endCh === '"') {
+                    var quote = endCh;
+                    var s = end - 1;
+                    for (var k = end - 2; k >= 0; k--) {
+                        if (text.charAt(k) === quote && text.charAt(k - 1) !== "\\") { s = k; break; }
+                    }
+                    start = s;
+                } else {
+                    var s2 = end;
+                    while (s2 > 0 && /[A-Za-z0-9_$\.\u4e00-\u9fa5]/.test(text.charAt(s2 - 1))) s2--;
+                    start = s2;
+                }
+                if (start >= end) return { expr: "", rest: out };
+                return { expr: text.slice(start, end), rest: text.slice(0, start).replace(/\s+$/, "") };
+            }
+
+            /** 从 pos 起摘出右操作数（字符串 / NULL / 函数调用 / 标识符链 / 数字）。 */
+            function takeRightOperandFrom(text, pos) {
+                var n = text.length;
+                var i = pos;
+                while (i < n && /\s/.test(text.charAt(i))) i++;
+                if (i >= n) return { expr: "", next: i };
+                var ch = text.charAt(i);
+                var start = i;
+                if (ch === "'" || ch === '"') {
+                    var quote = ch;
+                    i++;
+                    while (i < n) {
+                        var c = text.charAt(i);
+                        if (c === "\\") { i += 2; continue; }
+                        if (c === quote) {
+                            if (text.charAt(i + 1) === quote) { i += 2; continue; }
+                            i++;
+                            break;
+                        }
+                        i++;
+                    }
+                    return { expr: text.slice(start, i), next: i };
+                }
+                if (ch === "[") {
+                    var rb = text.indexOf("]", i + 1);
+                    if (rb >= 0) return { expr: text.slice(start, rb + 1), next: rb + 1 };
+                }
+                if (ch === "(") {
+                    var close = findMatchingParenIndex(text, i, collectStringLiteralRanges(text));
+                    if (close > i) return { expr: text.slice(start, close + 1), next: close + 1 };
+                }
+                var j = i;
+                if (text.charAt(j) === "-" || text.charAt(j) === "+") j++;
+                var word = /[A-Za-z0-9_$\.\u4e00-\u9fa5]+/.exec(text.slice(j));
+                if (!word) return { expr: text.charAt(i), next: i + 1 };
+                var end = j + word[0].length;
+                var k = end;
+                while (k < n && /\s/.test(text.charAt(k))) k++;
+                if (text.charAt(k) === "(") {
+                    var cl = findMatchingParenIndex(text, k, collectStringLiteralRanges(text));
+                    if (cl >= k) return { expr: text.slice(start, cl + 1), next: cl + 1 };
+                }
+                return { expr: text.slice(start, end), next: end };
+            }
+
+            /**
+             * 运算符 / 词法级 MySQL 兼容改写：
+             *  - 反引号标识符 → [标识符]（只在代码区，字符串里反引号保持原样）
+             *  - && → AND、|| → OR（MySQL 默认 || 是逻辑或）
+             *  - <=> → 空值安全等于
+             *  - RLIKE → REGEXP、DIV / MOD 中缀 → 函数
+             *  - 列 -> '$.path' / ->> → JSON_EXTRACT / JSON_UNQUOTE
+             *  - LIMIT offset, count → LIMIT count OFFSET offset
+             *  - expr + INTERVAL n UNIT → DATE_ADD(expr, INTERVAL n UNIT)
+             */
+            function rewriteMysqlIdentifiersAndOps(sql) {
+                var text = String(sql || "");
+                var out = "";
+                var i = 0;
+                var n = text.length;
+                var state = "normal";
+                while (i < n) {
+                    var ch = text.charAt(i);
+                    if (state === "normal") {
+                        if (ch === "'") { state = "single"; out += ch; i++; continue; }
+                        if (ch === '"') { state = "double"; out += ch; i++; continue; }
+                        if (ch === "[") { state = "bracket"; out += ch; i++; continue; }
+                        if (ch === "`") {
+                            var closeTick = text.indexOf("`", i + 1);
+                            if (closeTick < 0) { out += ch; i++; continue; }
+                            out += "[" + text.slice(i + 1, closeTick) + "]";
+                            i = closeTick + 1;
+                            continue;
+                        }
+                        if (ch === "&" && text.charAt(i + 1) === "&") { out += " AND "; i += 2; continue; }
+                        if (ch === "|" && text.charAt(i + 1) === "|") { out += " OR "; i += 2; continue; }
+                        if (ch === "<" && text.charAt(i + 1) === "=" && text.charAt(i + 2) === ">") {
+                            var leftEq = takeLeftOperandFromOut(out);
+                            var rightEq = takeRightOperandFrom(text, i + 3);
+                            if (leftEq.expr && rightEq.expr) {
+                                out = leftEq.rest + " (" + leftEq.expr + " = " + rightEq.expr + " OR (" + leftEq.expr + " IS NULL AND " + rightEq.expr + " IS NULL))";
+                                i = rightEq.next;
+                                continue;
+                            }
+                        }
+                        if (ch === "-" && text.charAt(i + 1) === ">") {
+                            var isUnquote = text.charAt(i + 2) === ">";
+                            var leftJson = takeLeftOperandFromOut(out);
+                            var rightJson = takeRightOperandFrom(text, i + (isUnquote ? 3 : 2));
+                            if (leftJson.expr && rightJson.expr) {
+                                out = leftJson.rest + (isUnquote ? " JSON_UNQUOTE(JSON_EXTRACT(" : " JSON_EXTRACT(") + leftJson.expr + ", " + rightJson.expr + (isUnquote ? "))" : ")");
+                                i = rightJson.next;
+                                continue;
+                            }
+                        }
+                        if ((ch === "+" || ch === "-") && /^\s*INTERVAL\s+/i.test(text.slice(i + 1))) {
+                            var mInt = /^\s*INTERVAL\s+([^\s,()]+)\s+([A-Za-z_]+)/i.exec(text.slice(i + 1));
+                            if (mInt) {
+                                var leftInt = takeLeftOperandFromOut(out);
+                                if (leftInt.expr) {
+                                    out = leftInt.rest + " DATE_" + (ch === "+" ? "ADD" : "SUB") + "(" + leftInt.expr + ", INTERVAL " + mInt[1] + " " + mInt[2] + ")";
+                                    i = i + 1 + mInt[0].length;
+                                    continue;
+                                }
+                            }
+                        }
+                        if (/[A-Za-z_$]/.test(ch)) {
+                            var start = i;
+                            i++;
+                            while (i < n && /[A-Za-z0-9_$]/.test(text.charAt(i))) i++;
+                            var word = text.slice(start, i);
+                            var upper = word.toUpperCase();
+                            var nextNonSpace = i;
+                            while (nextNonSpace < n && /\s/.test(text.charAt(nextNonSpace))) nextNonSpace++;
+                            if (upper === "RLIKE") { out += "REGEXP"; continue; }
+                            if (upper === "CURRENT_TIME") {
+                                var ctParen = /^\s*\(\s*\)/.exec(text.slice(i));
+                                if (ctParen) { out += "CURTIME()"; i += ctParen[0].length; continue; }
+                                if (text.charAt(nextNonSpace) !== "(") { out += "CURTIME()"; continue; }
+                            }
+                            if (upper === "DIV" && text.charAt(nextNonSpace) !== "(") {
+                                var leftDiv = takeLeftOperandFromOut(out);
+                                var rightDiv = takeRightOperandFrom(text, i);
+                                if (leftDiv.expr && rightDiv.expr) {
+                                    out = leftDiv.rest + " MYSQL_DIV(" + leftDiv.expr + ", " + rightDiv.expr + ")";
+                                    i = rightDiv.next;
+                                    continue;
+                                }
+                            }
+                            if (upper === "MOD" && text.charAt(nextNonSpace) !== "(") {
+                                var leftMod = takeLeftOperandFromOut(out);
+                                var rightMod = takeRightOperandFrom(text, i);
+                                if (leftMod.expr && rightMod.expr) {
+                                    out = leftMod.rest + " MOD(" + leftMod.expr + ", " + rightMod.expr + ")";
+                                    i = rightMod.next;
+                                    continue;
+                                }
+                            }
+                            if (upper === "LIMIT") {
+                                var lm = /^LIMIT\s+(\d+)\s*,\s*(\d+)/i.exec(text.slice(start));
+                                if (lm) {
+                                    out += "LIMIT " + lm[2] + " OFFSET " + lm[1];
+                                    i = start + lm[0].length;
+                                    continue;
+                                }
+                            }
+                            out += word;
+                            continue;
+                        }
+                        out += ch;
+                        i++;
+                        continue;
+                    }
+                    out += ch;
+                    if (state === "single") {
+                        if (ch === "\\" && i + 1 < n) { out += text.charAt(i + 1); i += 2; continue; }
+                        if (ch === "'") {
+                            if (text.charAt(i + 1) === "'") { out += "'"; i += 2; continue; }
+                            state = "normal";
+                        }
+                    } else if (state === "double") {
+                        if (ch === "\\" && i + 1 < n) { out += text.charAt(i + 1); i += 2; continue; }
+                        if (ch === '"') {
+                            if (text.charAt(i + 1) === '"') { out += '"'; i += 2; continue; }
+                            state = "normal";
+                        }
+                    } else if (state === "bracket" && ch === "]") state = "normal";
+                    i++;
+                }
+                return out;
+            }
+
+            /** 把 TRIM(... FROM ...)、SUBSTRING(... FROM ... FOR ...)、POSITION(... IN ...)、EXTRACT(... FROM ...)、CONVERT(...)、CAST(... AS SIGNED) 改写成 AlaSQL 可解析形式。 */
+            function transformMysqlSpecialCall(upper, inner) {
+                var src = String(inner || "");
+                if (upper === "TRIM") {
+                    var fromIdx = findTopLevelWord(src, "from");
+                    if (fromIdx < 0) return null;
+                    var left = src.slice(0, fromIdx).trim();
+                    var target = src.slice(fromIdx + 4).trim();
+                    var mode = "BOTH";
+                    var mm = /^(LEADING|TRAILING|BOTH)\b/i.exec(left);
+                    var rem = " ";
+                    if (mm) {
+                        mode = mm[1].toUpperCase();
+                        left = left.slice(mm[0].length).trim();
+                        if (left) rem = left;
+                    } else if (left) {
+                        rem = left;
+                    }
+                    return "MYSQL_TRIM(" + target + ", " + rem + ", '" + mode + "')";
+                }
+                if (upper === "SUBSTRING" || upper === "SUBSTR") {
+                    var sFrom = findTopLevelWord(src, "from");
+                    if (sFrom < 0) return null;
+                    var sExpr = src.slice(0, sFrom).trim();
+                    var rest = src.slice(sFrom + 4).trim();
+                    var forIdx = findTopLevelWord(rest, "for");
+                    if (forIdx >= 0) {
+                        var pos = rest.slice(0, forIdx).trim();
+                        var len = rest.slice(forIdx + 3).trim();
+                        return "SUBSTRING(" + sExpr + ", " + pos + ", " + len + ")";
+                    }
+                    return "SUBSTRING(" + sExpr + ", " + rest.trim() + ")";
+                }
+                if (upper === "POSITION") {
+                    var inIdx = findTopLevelWord(src, "in");
+                    if (inIdx < 0) return null;
+                    var needle = src.slice(0, inIdx).trim();
+                    var hay = src.slice(inIdx + 2).trim();
+                    return "LOCATE(" + needle + ", " + hay + ")";
+                }
+                if (upper === "EXTRACT") {
+                    var eFrom = findTopLevelWord(src, "from");
+                    if (eFrom < 0) return null;
+                    var unit = src.slice(0, eFrom).trim();
+                    var dateExpr = src.slice(eFrom + 4).trim();
+                    return "MYSQL_EXTRACT('" + unit.replace(/['"]/g, "") + "', " + dateExpr + ")";
+                }
+                if (upper === "DATE_ADD" || upper === "DATE_SUB") {
+                    var dArgs = splitTopLevelArgs(src);
+                    if (dArgs.length >= 2) {
+                        var base = dArgs[0].trim();
+                        var restArgs = dArgs.slice(1).join(",").trim();
+                        var iv = /^INTERVAL\s+([^\s,]+)\s+([A-Za-z_]+)\s*$/i.exec(restArgs);
+                        if (iv) {
+                            return (upper === "DATE_ADD" ? "MYSQL_DATE_ADD(" : "MYSQL_DATE_SUB(")
+                                + base + ", " + iv[1] + ", '" + iv[2].toLowerCase() + "')";
+                        }
+                    }
+                    return null;
+                }
+                if (upper === "CONVERT") {
+                    var usingIdx = findTopLevelWord(src, "using");
+                    if (usingIdx >= 0) return src.slice(0, usingIdx).trim();
+                    var cArgs = splitTopLevelArgs(src);
+                    if (cArgs.length >= 2) {
+                        var expr = cArgs[0].trim();
+                        var type = cArgs.slice(1).join(",").trim();
+                        if (/^(SIGNED|UNSIGNED)\b/i.test(type)) return "MYSQL_CAST_INT(" + expr + ")";
+                        return "CAST(" + expr + " AS " + type + ")";
+                    }
+                    return null;
+                }
+                if (upper === "CAST") {
+                    var asIdx = findTopLevelWord(src, "as");
+                    if (asIdx < 0) return null;
+                    var castExpr = src.slice(0, asIdx).trim();
+                    var castType = src.slice(asIdx + 2).trim();
+                    if (/^(SIGNED|UNSIGNED)\s*$/i.test(castType)) return "MYSQL_CAST_INT(" + castExpr + ")";
+                    return null;
+                }
+                return null;
+            }
+
+            function rewriteMysqlSpecialCallSyntax(sql) {
+                var text = String(sql || "");
+                var names = { TRIM: 1, SUBSTRING: 1, SUBSTR: 1, POSITION: 1, EXTRACT: 1, CONVERT: 1, CAST: 1, DATE_ADD: 1, DATE_SUB: 1 };
+                var literals = collectStringLiteralRanges(text);
+                var out = "";
+                var i = 0;
+                var n = text.length;
+                var state = "normal";
+                while (i < n) {
+                    var ch = text.charAt(i);
+                    if (state === "normal") {
+                        if (ch === "'") { state = "single"; out += ch; i++; continue; }
+                        if (ch === '"') { state = "double"; out += ch; i++; continue; }
+                        if (ch === "[") { state = "bracket"; out += ch; i++; continue; }
+                        if (/[A-Za-z_]/.test(ch)) {
+                            var start = i;
+                            i++;
+                            while (i < n && /[A-Za-z0-9_$]/.test(text.charAt(i))) i++;
+                            var word = text.slice(start, i);
+                            var upper = word.toUpperCase();
+                            var cursor = i;
+                            while (cursor < n && /\s/.test(text.charAt(cursor))) cursor++;
+                            if (names[upper] && text.charAt(cursor) === "(") {
+                                var close = findMatchingParenIndex(text, cursor, literals);
+                                if (close > cursor) {
+                                    var inner = text.slice(cursor + 1, close);
+                                    var repl = transformMysqlSpecialCall(upper, inner);
+                                    if (repl !== null) {
+                                        out += repl;
+                                        i = close + 1;
+                                        continue;
+                                    }
+                                }
+                            }
+                            out += word;
+                            continue;
+                        }
+                        out += ch;
+                        i++;
+                        continue;
+                    }
+                    out += ch;
+                    if (state === "single") {
+                        if (ch === "\\" && i + 1 < n) { out += text.charAt(i + 1); i += 2; continue; }
+                        if (ch === "'") {
+                            if (text.charAt(i + 1) === "'") { out += "'"; i += 2; continue; }
+                            state = "normal";
+                        }
+                    } else if (state === "double") {
+                        if (ch === "\\" && i + 1 < n) { out += text.charAt(i + 1); i += 2; continue; }
+                        if (ch === '"') {
+                            if (text.charAt(i + 1) === '"') { out += '"'; i += 2; continue; }
+                            state = "normal";
+                        }
+                    } else if (state === "bracket" && ch === "]") state = "normal";
+                    i++;
+                }
+                return out;
+            }
+
+            /** 找下一个深度 0 的片段边界关键字（用于切 HAVING / GROUP BY 段）。 */
+            function findNextTopLevelClause(text, from, words) {
+                var src = String(text || "");
+                var set = {};
+                (words || []).forEach(function (w) { set[String(w).toUpperCase()] = 1; });
+                var i = from || 0;
+                var n = src.length;
+                var depth = 0;
+                var state = "normal";
+                while (i < n) {
+                    var ch = src.charAt(i);
+                    if (state === "normal") {
+                        if (ch === "'") { state = "single"; i++; continue; }
+                        if (ch === '"') { state = "double"; i++; continue; }
+                        if (ch === "[") { state = "bracket"; i++; continue; }
+                        if (ch === "(") { depth++; i++; continue; }
+                        if (ch === ")") { depth--; i++; continue; }
+                        if (depth === 0) {
+                            if (ch === ";") return i;
+                            if (/[A-Za-z_]/.test(ch)) {
+                                var start = i;
+                                i++;
+                                while (i < n && /[A-Za-z0-9_]/.test(src.charAt(i))) i++;
+                                if (set[src.slice(start, i).toUpperCase()]) return start;
+                                continue;
+                            }
+                        }
+                        i++;
+                        continue;
+                    }
+                    if (state === "single") {
+                        if (ch === "\\") { i += 2; continue; }
+                        if (ch === "'") {
+                            if (src.charAt(i + 1) === "'") { i += 2; continue; }
+                            state = "normal";
+                        }
+                        i++;
+                        continue;
+                    }
+                    if (state === "double") {
+                        if (ch === "\\") { i += 2; continue; }
+                        if (ch === '"') {
+                            if (src.charAt(i + 1) === '"') { i += 2; continue; }
+                            state = "normal";
+                        }
+                        i++;
+                        continue;
+                    }
+                    if (state === "bracket" && ch === "]") state = "normal";
+                    i++;
+                }
+                return n;
+            }
+
+            /** 从 SELECT 列表提取表达式与别名（只处理顶层查询）。 */
+            function parseSelectListInfo(text) {
+                var src = String(text || "");
+                var selectIdx = findTopLevelWord(src, "select");
+                if (selectIdx < 0) return null;
+                var afterSelect = selectIdx + 6;
+                var fromRel = findTopLevelWord(src.slice(afterSelect), "from");
+                if (fromRel < 0) return null;
+                var listStart = afterSelect;
+                var listEnd = afterSelect + fromRel;
+                var listText = src.slice(listStart, listEnd).replace(/^\s*(?:DISTINCT|ALL)\s+/i, "");
+                var items = splitTopLevelArgs(listText);
+                var exprs = [];
+                var aliasMap = {};
+                items.forEach(function (raw) {
+                    var item = raw.trim();
+                    if (!item) return;
+                    var m = /^([\s\S]+?)\s+AS\s+(?:\[([^\]]+)\]|`([^`]+)`|([A-Za-z_\u4e00-\u9fa5][\w\u4e00-\u9fa5$]*))\s*$/i.exec(item);
+                    if (m) {
+                        var alias = m[2] || m[3] || m[4];
+                        exprs.push(m[1].trim());
+                        aliasMap[String(alias).toUpperCase()] = { name: alias, expr: m[1].trim() };
+                    } else {
+                        exprs.push(item);
+                    }
+                });
+                return { exprs: exprs, aliasMap: aliasMap };
+            }
+
+            /** HAVING 里引用 SELECT 别名时（MySQL 允许，AlaSQL 不支持），替换回原表达式。 */
+            function rewriteHavingAliases(text) {
+                var src = String(text || "");
+                var havingIdx = findTopLevelWord(src, "having");
+                if (havingIdx < 0) return src;
+                var info = parseSelectListInfo(src);
+                if (!info || !Object.keys(info.aliasMap).length) return src;
+                var segStart = havingIdx + 6;
+                var segEnd = findNextTopLevelClause(src, segStart, ["order", "limit", "union", "intersect", "except"]);
+                var seg = src.slice(segStart, segEnd);
+                var out = "";
+                var i = 0;
+                var n = seg.length;
+                var state = "normal";
+                while (i < n) {
+                    var ch = seg.charAt(i);
+                    if (state === "normal") {
+                        if (ch === "'") { state = "single"; out += ch; i++; continue; }
+                        if (ch === '"') { state = "double"; out += ch; i++; continue; }
+                        if (ch === "[") { state = "bracket"; out += ch; i++; continue; }
+                        if (/[A-Za-z_\u4e00-\u9fa5]/.test(ch)) {
+                            var start = i;
+                            i++;
+                            while (i < n && /[A-Za-z0-9_$\u4e00-\u9fa5]/.test(seg.charAt(i))) i++;
+                            var word = seg.slice(start, i);
+                            var hit = info.aliasMap[word.toUpperCase()];
+                            var k = i;
+                            while (k < n && /\s/.test(seg.charAt(k))) k++;
+                            if (hit && seg.charAt(k) !== "(") out += "(" + hit.expr + ")";
+                            else out += word;
+                            continue;
+                        }
+                        out += ch;
+                        i++;
+                        continue;
+                    }
+                    out += ch;
+                    if (state === "single") {
+                        if (ch === "\\" && i + 1 < n) { out += seg.charAt(i + 1); i += 2; continue; }
+                        if (ch === "'") {
+                            if (seg.charAt(i + 1) === "'") { out += "'"; i += 2; continue; }
+                            state = "normal";
+                        }
+                    } else if (state === "double") {
+                        if (ch === "\\" && i + 1 < n) { out += seg.charAt(i + 1); i += 2; continue; }
+                        if (ch === '"') {
+                            if (seg.charAt(i + 1) === '"') { out += '"'; i += 2; continue; }
+                            state = "normal";
+                        }
+                    } else if (state === "bracket" && ch === "]") state = "normal";
+                    i++;
+                }
+                return src.slice(0, segStart) + out + src.slice(segEnd);
+            }
+
+            /** AlaSQL 的 HAVING 里读不到分组列的值（且 MAX/MIN 对字符串返回 null），
+             *  用 GROUP_CONCAT(DISTINCT col) 读取该组的列值（分组后每组只有一个值）。 */
+            function rewriteHavingGroupedColumns(text) {
+                var src = String(text || "");
+                var havingIdx = findTopLevelWord(src, "having");
+                if (havingIdx < 0) return src;
+                var groupIdx = findTopLevelWord(src, "group");
+                if (groupIdx < 0) return src;
+                var afterGroup = src.slice(groupIdx + 5);
+                var byMatch = /^\s+BY\b/i.exec(afterGroup);
+                if (!byMatch) return src;
+                var groupStart = groupIdx + 5 + byMatch[0].length;
+                var groupEnd = findNextTopLevelClause(src, groupStart, ["having", "order", "limit", "union", "intersect", "except"]);
+                var groupArgs = splitTopLevelArgs(src.slice(groupStart, groupEnd));
+                var grouped = {};
+                groupArgs.forEach(function (g) {
+                    var t = g.trim();
+                    if (/^[A-Za-z_\u4e00-\u9fa5][A-Za-z0-9_$\u4e00-\u9fa5]*$/.test(t)) grouped[t.toUpperCase()] = t;
+                });
+                if (!Object.keys(grouped).length) return src;
+                var segStart = havingIdx + 6;
+                var segEnd = findNextTopLevelClause(src, segStart, ["order", "limit", "union", "intersect", "except"]);
+                var seg = src.slice(segStart, segEnd);
+                var out = "";
+                var i = 0;
+                var n = seg.length;
+                var state = "normal";
+                while (i < n) {
+                    var ch = seg.charAt(i);
+                    if (state === "normal") {
+                        if (ch === "'") { state = "single"; out += ch; i++; continue; }
+                        if (ch === '"') { state = "double"; out += ch; i++; continue; }
+                        if (ch === "[") { state = "bracket"; out += ch; i++; continue; }
+                        if (/[A-Za-z_\u4e00-\u9fa5]/.test(ch)) {
+                            var start = i;
+                            i++;
+                            while (i < n && /[A-Za-z0-9_$\u4e00-\u9fa5]/.test(seg.charAt(i))) i++;
+                            var word = seg.slice(start, i);
+                            var prev = out.length ? out.charAt(out.length - 1) : "";
+                            var wrapGrouped = !!grouped[word.toUpperCase()] && prev !== ".";
+                            if (wrapGrouped && prev === "(") {
+                                var fnm = /([A-Za-z_][A-Za-z0-9_]*)\s*\($/.exec(out);
+                                if (fnm && /^(COUNT|SUM|AVG|MIN|MAX|GROUP_CONCAT|STD|STDDEV|VARIANCE|FIRST|LAST)$/i.test(fnm[1])) wrapGrouped = false;
+                            }
+                            if (wrapGrouped) out += "GROUP_CONCAT(DISTINCT " + word + ")";
+                            else out += word;
+                            continue;
+                        }
+                        out += ch;
+                        i++;
+                        continue;
+                    }
+                    out += ch;
+                    if (state === "single") {
+                        if (ch === "\\" && i + 1 < n) { out += seg.charAt(i + 1); i += 2; continue; }
+                        if (ch === "'") {
+                            if (seg.charAt(i + 1) === "'") { out += "'"; i += 2; continue; }
+                            state = "normal";
+                        }
+                    } else if (state === "double") {
+                        if (ch === "\\" && i + 1 < n) { out += seg.charAt(i + 1); i += 2; continue; }
+                        if (ch === '"') {
+                            if (seg.charAt(i + 1) === '"') { out += '"'; i += 2; continue; }
+                            state = "normal";
+                        }
+                    } else if (state === "bracket" && ch === "]") state = "normal";
+                    i++;
+                }
+                return src.slice(0, segStart) + out + src.slice(segEnd);
+            }
+
+            /** GROUP BY 1 / GROUP BY 2 这类序号写法按 SELECT 列表展开（AlaSQL 不支持序号）。 */
+            function rewriteGroupByOrdinals(text) {
+                var src = String(text || "");
+                var groupIdx = findTopLevelWord(src, "group");
+                if (groupIdx < 0) return src;
+                var afterGroup = src.slice(groupIdx + 5);
+                var byMatch = /^\s+BY\b/i.exec(afterGroup);
+                if (!byMatch) return src;
+                var info = parseSelectListInfo(src);
+                if (!info || !info.exprs.length) return src;
+                var segStart = groupIdx + 5 + byMatch[0].length;
+                var segEnd = findNextTopLevelClause(src, segStart, ["having", "order", "limit", "union", "intersect", "except"]);
+                var seg = src.slice(segStart, segEnd);
+                var args = splitTopLevelArgs(seg);
+                var changed = false;
+                var rebuilt = args.map(function (a) {
+                    var t = a.trim();
+                    if (/^\d+$/.test(t)) {
+                        var idx = parseInt(t, 10);
+                        if (idx >= 1 && idx <= info.exprs.length) {
+                            changed = true;
+                            return "(" + info.exprs[idx - 1] + ")";
+                        }
+                    }
+                    return a;
+                }).join(",");
+                if (!changed) return src;
+                return src.slice(0, segStart) + " " + rebuilt + " " + src.slice(segEnd);
+            }
+
             function transformMysqlSql(sql) {
                 // Keep common MySQL habits compatible with AlaSQL parser.
-                return rewriteMysqlFunctionNames(rewriteGroupConcatSql(sql), MYSQL_FN_RENAME)
-                    .replace(/`([^`]+)`/g, "[$1]");
+                var text = stripMysqlHashComments(sql);
+                text = rewriteMysqlIdentifiersAndOps(text);
+                text = rewriteGroupConcatSql(text);
+                text = rewriteMysqlSpecialCallSyntax(text);
+                text = rewriteHavingAliases(text);
+                text = rewriteHavingGroupedColumns(text);
+                text = rewriteGroupByOrdinals(text);
+                return rewriteMysqlFunctionNames(text, MYSQL_FN_RENAME);
             }
 
             function tryParseNumberLike(v) {
@@ -4898,12 +6058,16 @@
                 const tableSelect = document.getElementById("table-select");
                 let sql = String(rawSql || "").trim().replace(/;+\s*$/, "");
                 if (!sql) return "";
-                if (!/\bfrom\b/i.test(sql)) {
-                    if (!tableSelect.value) {
-                        throw new Error("SQL 未写 FROM 且未选择默认表");
-                    }
-                    sql = sql + " FROM [" + tableSelect.value + "]";
+                if (sqlMode === "mysql") {
+                    sql = transformMysqlSql(sql);
                 }
+                var sqlNoLiterals = sql.replace(/'(?:[^']|'')*'|"(?:[^"]|"")*"/g, "''");
+                var explicitDual = false;
+                if (sqlMode === "mysql" && /\bfrom\s+dual\b/i.test(sqlNoLiterals)) {
+                    sql = sql.replace(/\bfrom\s+dual\b/gi, "");
+                    explicitDual = true;
+                }
+                var isCompound = /\b(?:union|intersect|except)\b/i.test(sqlNoLiterals);
                 const db = dbStore[UNIFIED_DB_KEY];
                 const cols = [];
                 if (db) {
@@ -4911,8 +6075,19 @@
                         t.columns.forEach(function (c) { cols.push(c); });
                     });
                 }
-                if (sqlMode === "mysql") {
-                    sql = transformMysqlSql(sql);
+                if (!/\bfrom\b/i.test(sqlNoLiterals) && !explicitDual && !isCompound) {
+                    // 只有 SELECT 列表用到 * 或已载入表的列名时，才按「简写」自动补默认表；
+                    // SELECT 1+1 / NOW() 这类纯标量查询按 MySQL 语义只返回一行。
+                    var needsDefaultTable = /\*/.test(sqlNoLiterals) || cols.some(function (c) {
+                        var esc = String(c).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+                        return new RegExp("(^|[^A-Za-z0-9_$\\u4e00-\\u9fa5])" + esc + "($|[^A-Za-z0-9_$\\u4e00-\\u9fa5])").test(sqlNoLiterals);
+                    });
+                    if (needsDefaultTable) {
+                        if (!tableSelect.value) {
+                            throw new Error("SQL 未写 FROM 且未选择默认表");
+                        }
+                        sql = sql + " FROM [" + tableSelect.value + "]";
+                    }
                 }
                 sql = quoteReservedAliases(sql);
                 sql = quoteNonAsciiIdentifiers(sql);
@@ -6230,51 +7405,47 @@
 
             function openSqlHelp() {
                 var html = ""
-                    + "MySQL 场景常用函数速查\n\n"
+                    + "MySQL 模式支持速查（底层 AlaSQL + 兼容层）\n\n"
+                    + "语法兼容：\n"
+                    + "- 反引号标识符 `列名`、# / -- / /* */ 注释\n"
+                    + "- LIMIT n OFFSET m、LIMIT offset, count；FROM DUAL\n"
+                    + "- && / ||（逻辑与/或）、<=>、RLIKE、DIV、MOD 中缀\n"
+                    + "- SUBSTRING(str FROM pos FOR len)、TRIM(LEADING/TRAILING/BOTH ... FROM ...)\n"
+                    + "- POSITION(sub IN str)、EXTRACT(unit FROM d)、CONVERT(x, type)、CAST(x AS SIGNED/UNSIGNED)\n"
+                    + "- 日期加减：d + INTERVAL 1 DAY / d - INTERVAL 1 MONTH、DATE_ADD/DATE_SUB/ADDDATE/SUBDATE\n"
+                    + "- JSON 箭头：col -> '$.a'、col ->> '$.a'\n"
+                    + "- HAVING 引用 SELECT 别名、GROUP BY 序号（GROUP BY 1）\n"
+                    + "- SHOW TABLES、DESCRIBE 表名 / SHOW COLUMNS FROM 表名\n\n"
                     + "字符串：\n"
-                    + "- CONCAT(a,b): 拼接字符串\n"
-                    + "- LEFT(str,n) / RIGHT(str,n): 取左/右侧字符\n"
-                    + "- SUBSTRING(str,pos,len): 截取字符串\n"
-                    + "- SUBSTRING_INDEX(str,分隔符,n): 按分隔符取第 n 段之前/之后（n 为负则从右数）\n"
-                    + "- LOCATE(子串,str) / INSTR(str,子串): 子串位置（找不到为 0）\n"
-                    + "- LPAD(str,n,pad) / RPAD(str,n,pad): 左/右补位\n"
-                    + "- REVERSE(str): 反转\n"
-                    + "- REPEAT(str,n): 重复 n 次\n"
-                    + "- FIND_IN_SET(str,'a,b,c'): 在逗号列表中的位置\n"
-                    + "- LENGTH(str): 字符串长度（按字符计）\n"
-                    + "- REPLACE(str,from,to): 替换文本\n"
-                    + "- TRIM(str) / LOWER / UPPER: 去空格、大小写\n\n"
+                    + "- CONCAT / CONCAT_WS、LEFT / RIGHT / MID / SUBSTRING\n"
+                    + "- SUBSTRING_INDEX、LOCATE / INSTR / POSITION、FIND_IN_SET\n"
+                    + "- LPAD / RPAD、REVERSE、REPEAT、SPACE、INSERT(str,pos,len,new)\n"
+                    + "- LENGTH（按字符计）、CHAR_LENGTH / CHARACTER_LENGTH、OCTET_LENGTH / BIT_LENGTH\n"
+                    + "- UPPER / LOWER / UCASE / LCASE、TRIM / LTRIM / RTRIM\n"
+                    + "- REPLACE、ELT、FIELD、FORMAT、QUOTE、STRCMP、SOUNDEX、ASCII / ORD / CHAR\n\n"
                     + "时间：\n"
-                    + "- DATE(col): 取日期部分\n"
-                    + "- YEAR(col), MONTH(col), DAY(col): 拆分年月日\n"
-                    + "- DATE_FORMAT(col,'%Y-%m-%d %H:%i:%s'): 格式化\n"
-                    + "- STR_TO_DATE(str,'%Y-%m-%d'): 字符串转日期\n"
-                    + "- NOW(), CURDATE(): 当前时间、今天\n"
-                    + "- DATEDIFF(d1,d2): 日期差（天，d1-d2）\n"
-                    + "- DATE_ADD(d, INTERVAL 1 DAY) / DATE_SUB(...): 日期加减\n"
-                    + "- LAST_DAY(d): 当月最后一天\n"
-                    + "- UNIX_TIMESTAMP(d) / FROM_UNIXTIME(ts): 时间戳互转\n\n"
+                    + "- NOW / CURDATE / CURTIME / SYSDATE、DATE / TIME\n"
+                    + "- YEAR / MONTH / DAY / HOUR / MINUTE / SECOND\n"
+                    + "- DAYOFWEEK（周日=1）、WEEKDAY（周一=0）、DAYOFYEAR、WEEK、QUARTER、MONTHNAME、DAYNAME\n"
+                    + "- DATE_FORMAT / STR_TO_DATE、DATEDIFF / TIMESTAMPDIFF\n"
+                    + "- DATE_ADD / DATE_SUB / ADDDATE / SUBDATE、LAST_DAY\n"
+                    + "- UNIX_TIMESTAMP / FROM_UNIXTIME、TIMESTAMP、MAKEDATE、PERIOD_DIFF / PERIOD_ADD\n\n"
                     + "数值：\n"
-                    + "- ROUND(x,n): 四舍五入\n"
-                    + "- FLOOR(x), CEIL(x): 向下/向上取整\n"
-                    + "- ABS(x), POWER(x,y), SQRT(x), MOD(a,b): 绝对值/幂/开方/取余\n"
-                    + "- GREATEST(a,b), LEAST(a,b): 取大/小\n\n"
-                    + "条件：\n"
-                    + "- IF(cond,a,b): 条件判断\n"
-                    + "- IFNULL(a,b): 空值替换\n"
-                    + "- NULLIF(a,b), COALESCE(a,b,...)\n"
-                    + "- CASE WHEN ... THEN ... END: 多分支判断\n\n"
-                    + "聚合：\n"
-                    + "- COUNT(*), SUM(x), AVG(x), MIN(x), MAX(x)\n"
-                    + "- GROUP_CONCAT(x): 把一组值用逗号连成一个字符串（自动跳过 NULL）\n"
-                    + "- GROUP_CONCAT(DISTINCT x): 去重后再连\n"
-                    + "- GROUP_CONCAT(x, '|') 或 GROUP_CONCAT(x SEPARATOR '|'): 自定义分隔符\n"
-                    + "- 注意：GROUP_CONCAT 里的 ORDER BY 会被忽略（引擎不支持组内排序）\n\n"
+                    + "- ROUND、TRUNCATE(x,d)、FLOOR / CEIL / CEILING、ABS、SIGN、MOD(a,b)\n"
+                    + "- POWER / POW、SQRT、EXP、LN、LOG / LOG10 / LOG2、PI、RAND\n"
+                    + "- GREATEST / LEAST、DEGREES / RADIANS、SIN / COS / TAN 等三角函数\n\n"
+                    + "条件 / 聚合：\n"
+                    + "- IF、IFNULL、ISNULL、NULLIF、COALESCE、CASE WHEN ... END\n"
+                    + "- COUNT / SUM / AVG / MIN / MAX、COUNT(DISTINCT x)\n"
+                    + "- GROUP_CONCAT(x)、GROUP_CONCAT(DISTINCT x)、GROUP_CONCAT(x SEPARATOR '|')\n"
+                    + "  注意：GROUP_CONCAT 里的 ORDER BY 会被忽略（引擎不支持组内排序）\n\n"
                     + "其它：\n"
-                    + "- JSON_EXTRACT(列,'$.a.b'): 取 JSON 字段\n"
-                    + "- HEX(x), CONV(n,10,16): 进制/十六进制\n\n"
-                    + "提示：底层是 AlaSQL，上面列出的 MySQL 函数都已补齐；不在列表里的函数可能未实现，\n"
-                    + "报错会提示具体缺哪个函数。\n\n"
+                    + "- JSON_EXTRACT、JSON_UNQUOTE、HEX、CONV、VERSION、DATABASE\n\n"
+                    + "已知差异（AlaSQL 引擎限制）：\n"
+                    + "- 不支持 MySQL 8 窗口函数（ROW_NUMBER() OVER 等）与 GROUP BY ... WITH ROLLUP\n"
+                    + "- 字符串等值比较区分大小写（MySQL 默认不区分；LIKE 不区分）\n"
+                    + "- 未写 FROM 时：SELECT 用到 * 或已载入表的列名会自动补默认表；纯标量查询（如 SELECT NOW()）只返回一行\n"
+                    + "- 底层是 AlaSQL，上面列出的函数都已补齐；不在列表里的函数可能未实现，报错会提示具体缺哪个函数。\n\n"
                     + "筛选提示：WHERE 里对纯数字加引号（如 地区='150000'）时，会自动同时匹配单元格为文本或数值两种情况，避免 Excel 数字列查不到行。";
                 document.getElementById("sql-help-popup").textContent = html;
                 document.getElementById("sql-help-mask").classList.add("show");
@@ -7432,11 +8603,22 @@
                 var stopBusy = startDelayedBusy("正在执行 SQL…", 0);
                 try {
                     await waitForPaint();
+                    if (sqlMode === "mysql") {
+                        var metaRows = tryRunMysqlMetaCommand(rawSql);
+                        if (metaRows) {
+                            renderResult(metaRows);
+                            saveSqlHistoryItem(rawSql);
+                            setStatus("执行成功：返回 " + metaRows.length + " 行。", false);
+                            return;
+                        }
+                    }
                     ensureAlasqlEngineReady();
                     const sql = normalizeSql(rawSql, sqlMode);
                     lastExecutedSql = sql;
                     await waitForPaint();
-                    const rows = alasql(sql);
+                    // AlaSQL 的 LIMIT 0 是假值，会误返回全表；这里在顶层显式返回空结果
+                    var topLimitZero = /\blimit\s+0(?:\s+offset\s+\d+)?\s*;?\s*$/i.test(sql);
+                    var rows = topLimitZero ? [] : alasql(sql);
                     await yieldToBrowser();
                     if (Array.isArray(rows)) {
                         renderResult(rows);
@@ -7455,6 +8637,42 @@
                 } finally {
                     stopBusy();
                 }
+            }
+
+            /** MySQL 元命令：SHOW TABLES / DESCRIBE 表名（直接基于已载入的表返回结果）。 */
+            function tryRunMysqlMetaCommand(rawSql) {
+                var s = String(rawSql || "").trim().replace(/;+\s*$/, "");
+                var db = dbStore[UNIFIED_DB_KEY];
+                if (!db || !db.tables || !db.tables.length) return null;
+                var m = /^show\s+(?:full\s+)?tables(?:\s+(?:from|in)\s+[\w\u4e00-\u9fa5`\[\]]+)?$/i.exec(s);
+                if (m) {
+                    return db.tables.map(function (t) {
+                        var row = {};
+                        row["Tables_in_excel"] = t.tableName;
+                        return row;
+                    });
+                }
+                m = /^(?:describe|desc|show\s+columns\s+from|show\s+fields\s+from)\s+([\w\u4e00-\u9fa5`\[\]]+)$/i.exec(s);
+                if (m) {
+                    var name = m[1].replace(/^[`\[]|[`\]]$/g, "");
+                    var table = db.tables.filter(function (t) {
+                        return String(t.tableName).toLowerCase() === name.toLowerCase();
+                    })[0];
+                    if (!table) return null;
+                    return table.columns.map(function (c) {
+                        var sample = null;
+                        var rows = table.rows || [];
+                        for (var r = 0; r < rows.length; r++) {
+                            var val = rows[r] ? rows[r][c] : null;
+                            if (val !== null && val !== undefined && val !== "") { sample = val; break; }
+                        }
+                        var type = "VARCHAR";
+                        if (typeof sample === "number") type = Number.isInteger(sample) ? "INT" : "DOUBLE";
+                        else if (sample instanceof Date) type = "DATETIME";
+                        return { Field: c, Type: type, Null: "YES", Key: "", Default: null, Extra: "" };
+                    });
+                }
+                return null;
             }
 
             /** 把 AlaSQL 的原始报错翻译成人能看懂的一句话，并给出可执行建议。 */
