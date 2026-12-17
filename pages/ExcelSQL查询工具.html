@@ -30,8 +30,8 @@
             .container {
                 height: calc(100vh);
                 display: grid;
-                grid-template-columns: 360px 1fr;
-                gap: 8px;
+                grid-template-columns: var(--left-width, 360px) 8px minmax(0, 1fr);
+                gap: 0;
                 min-height: 0;
             }
             .container.left-collapsed {
@@ -63,6 +63,31 @@
                 border-radius: 999px;
             }
             .left-panel.hidden {
+                display: none;
+            }
+            .main-resizer {
+                position: relative;
+                width: 8px;
+                cursor: col-resize;
+                touch-action: none;
+                background: transparent;
+            }
+            .main-resizer::before {
+                content: "";
+                position: absolute;
+                left: 3px;
+                top: 10px;
+                bottom: 10px;
+                width: 2px;
+                border-radius: 999px;
+                background: #d4e0f5;
+                transition: background 0.15s;
+            }
+            .main-resizer:hover::before,
+            .container.is-resizing .main-resizer::before {
+                background: var(--primary);
+            }
+            .container.left-collapsed .main-resizer {
                 display: none;
             }
             .title { margin: 0 0 6px; font-size: 16px; font-weight: 700; }
@@ -106,330 +131,270 @@
                 font-size: 12px;
                 font-weight: 600;
             }
-            /* 收藏 / 最近 用页签切换：固定高度，页签头不动，内容区独立滚动 */
+            /* ===== SQL 收藏与历史面板 ===== */
             .sql-history-pop {
                 display: none;
                 position: fixed;
                 z-index: 5100;
-                width: min(560px, calc(100vw - 24px));
-                min-height: 168px;
-                max-height: min(460px, 66vh);
-                box-sizing: border-box;
+                width: min(620px, calc(100vw - 20px));
+                max-height: min(540px, 76vh);
+                flex-direction: column;
                 overflow: hidden;
                 border: 1px solid #d8e5ff;
-                border-radius: 10px;
+                border-radius: 12px;
                 background: #fff;
-                box-shadow: 0 8px 22px rgba(36, 90, 190, 0.16);
+                box-shadow: 0 12px 32px rgba(36, 90, 190, 0.2);
             }
-            .sql-history-pop.show {
-                display: flex;
-                flex-direction: column;
-            }
-            .sql-pop-tabs {
+            .sql-history-pop.show { display: flex; }
+            .sql-hub-head {
                 flex: 0 0 auto;
                 display: flex;
                 align-items: center;
-                gap: 2px;
-                padding: 8px 10px 0;
+                gap: 8px;
+                padding: 11px 12px 10px 14px;
+                background: #f7faff;
                 border-bottom: 1px solid #e2ebfb;
-                background: #f4f8ff;
             }
-            .sql-pop-tab {
-                position: relative;
-                margin-bottom: -1px;
-                display: inline-flex;
+            .sql-hub-title {
+                display: flex;
                 align-items: center;
                 gap: 6px;
-                height: 34px;
-                padding: 0 12px;
+                font-size: 14px;
+                font-weight: 700;
+                color: #1d3a6b;
+            }
+            .sql-hub-title .ico { color: #e0a33a; font-size: 15px; line-height: 1; }
+            .sql-hub-close {
+                margin-left: auto;
+                width: 28px;
+                height: 28px;
                 border: 1px solid transparent;
-                border-radius: 8px 8px 0 0;
+                border-radius: 7px;
                 background: transparent;
-                color: #6f7d96;
-                font-size: 13px;
-                font-weight: 600;
+                color: #7a88a3;
+                font-size: 18px;
                 line-height: 1;
+                padding: 0;
                 cursor: pointer;
             }
-            .sql-pop-tab:hover {
-                color: #2559b8;
-                background: #f2f7ff;
-            }
-            .sql-pop-tab.is-active {
-                color: #1d4ea8;
-                font-weight: 700;
+            .sql-hub-close:hover { background: #eaf1ff; color: #2559b8; }
+            .sql-hub-tools {
+                flex: 0 0 auto;
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                padding: 8px 14px;
+                border-bottom: 1px solid #edf2fc;
                 background: #fff;
-                border-color: #d8e5ff;
-                border-bottom-color: #fff;
             }
-            .sql-pop-tab .tab-ico {
+            .sql-hub-tabs {
+                display: inline-flex;
+                gap: 3px;
+                padding: 3px;
+                border-radius: 9px;
+                background: #f1f5fd;
                 flex: 0 0 auto;
-                opacity: 0.85;
             }
-            .sql-pop-tab .tab-star {
-                flex: 0 0 auto;
-                color: #d8b263;
+            .sql-hub-tab {
+                display: inline-flex;
+                align-items: center;
+                gap: 5px;
+                height: 30px;
+                padding: 0 11px;
+                border: 0;
+                border-radius: 7px;
+                background: transparent;
+                color: #64748f;
                 font-size: 13px;
+                font-weight: 600;
+                cursor: pointer;
+                white-space: nowrap;
             }
-            .sql-pop-tab.is-active .tab-star {
-                color: #e0a33a;
+            .sql-hub-tab:hover { color: #2559b8; }
+            .sql-hub-tab.is-active {
+                background: #fff;
+                color: #1d4ea8;
+                box-shadow: 0 1px 4px rgba(36, 90, 190, 0.16);
             }
-            .sql-pop-tab-num {
+            .sql-hub-tab .cnt {
                 min-width: 18px;
                 height: 18px;
                 padding: 0 5px;
                 box-sizing: border-box;
                 border-radius: 999px;
-                background: #eef3ff;
-                color: #6f7d96;
+                background: #e8eefb;
+                color: #5d6f92;
                 font-size: 11px;
                 font-weight: 700;
                 line-height: 18px;
                 text-align: center;
             }
-            .sql-pop-tab.is-active .sql-pop-tab-num {
-                background: #e0ebff;
-                color: #2559b8;
-            }
-            .sql-pop-tab[data-tab="fav"] .sql-pop-tab-num {
-                background: #fff4d6;
-                color: #a8730a;
-            }
-            .sql-pop-tab-num.bump {
-                animation: sqlTabBump 0.9s ease-out;
-            }
-            @keyframes sqlTabBump {
-                0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(224, 163, 58, 0.5); }
-                35% { transform: scale(1.35); box-shadow: 0 0 0 4px rgba(224, 163, 58, 0.25); }
-                100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(224, 163, 58, 0); }
-            }
-            .sql-pop-tab-hint {
-                margin-left: auto;
-                padding-right: 2px;
-                font-size: 11px;
-                color: #9aa8c2;
-                white-space: nowrap;
-                overflow: hidden;
-                text-overflow: ellipsis;
-            }
-            @media (max-width: 520px) {
-                .sql-pop-tab-hint { display: none; }
-                .sql-pop-tab { padding: 0 10px; }
-            }
-            .sql-pop-body {
-                flex: 1 1 auto;
-                min-height: 0;
-                display: flex;
-                flex-direction: column;
-                padding: 10px 12px 12px;
-            }
-            .sql-history-pop .sql-history-title {
-                flex: 0 0 auto;
-                font-size: 12px;
-                font-weight: 600;
-                color: #8492ab;
-                padding: 0 2px 8px;
-                line-height: 1.5;
-            }
-            .sql-history-item {
+            .sql-hub-tab.is-active .cnt { background: #e0ebff; color: #2559b8; }
+            .sql-hub-tab[data-tab="fav"] .star { color: #d8b263; }
+            .sql-hub-tab[data-tab="fav"].is-active .star { color: #e0a33a; }
+            .sql-hub-tab[data-tab="fav"] .cnt { background: #fff1cf; color: #a8730a; }
+            .sql-hub-search {
+                position: relative;
                 display: block;
-                width: 100%;
-                text-align: left;
-                border: 1px solid #e7efff;
-                border-radius: 8px;
-                background: #f8fbff;
-                color: #1f2a44;
-                font-size: 14px;
-                line-height: 1.45;
-                padding: 9px 11px;
-                margin-bottom: 8px;
-                cursor: pointer;
-                word-break: break-all;
-            }
-            .sql-history-item:hover {
-                border-color: #b8cdfb;
-                background: #eef4ff;
-            }
-            .sql-history-pager {
-                flex: 0 0 auto;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                gap: 10px;
-                padding: 6px 8px 0;
-                border-top: 1px solid #e7efff;
-                margin-top: 6px;
-            }
-            .sql-history-page-info {
-                font-size: 13px;
-                color: #6f7d96;
-                min-width: 72px;
-                text-align: center;
-            }
-            .sql-history-page-btn {
-                width: 28px;
-                height: 28px;
-                border: 1px solid #d8e5ff;
-                border-radius: 6px;
-                background: #edf3ff;
-                color: #3c4f78;
-                font-size: 16px;
-                line-height: 1;
-                cursor: pointer;
-                padding: 0;
-            }
-            .sql-history-page-btn:hover:not(:disabled) {
-                border-color: var(--primary);
-                color: var(--primary);
-                background: #f4f8ff;
-            }
-            .sql-history-page-btn:disabled {
-                opacity: 0.45;
-                cursor: not-allowed;
-            }
-            .sql-fav-empty,
-            .sql-history-empty {
                 flex: 1 1 auto;
-                display: flex;
-                flex-direction: column;
-                align-items: center;
-                justify-content: center;
-                gap: 2px;
-                padding: 10px 16px;
-                font-size: 13px;
-                color: var(--muted);
-                line-height: 1.7;
-                text-align: center;
+                min-width: 0;
+                max-width: 220px;
+                margin: 0 0 0 auto;
             }
-            .sql-fav-list,
-            .sql-history-list {
+            .sql-hub-search input {
+                width: 100%;
+                height: 32px;
+                padding: 0 8px 0 28px;
+                border: 1px solid #dbe6ff;
+                border-radius: 8px;
+                background: #fbfdff;
+                color: #1f2a44;
+                font-family: inherit;
+                font-size: 13px;
+                outline: none;
+            }
+            .sql-hub-search input:focus {
+                border-color: var(--primary);
+                background: #fff;
+                box-shadow: 0 0 0 2px rgba(47, 107, 255, 0.12);
+            }
+            .sql-hub-search .ico {
+                position: absolute;
+                left: 9px;
+                top: 50%;
+                transform: translateY(-50%);
+                color: #93a3c0;
+                font-size: 12px;
+                pointer-events: none;
+                display: inline-flex;
+                align-items: center;
+            }
+            .sql-hub-body {
                 flex: 1 1 auto;
                 min-height: 0;
                 overflow-y: auto;
-                padding-right: 2px;
+                padding: 10px 12px 12px;
+                background: #fff;
             }
-            .sql-fav-list::-webkit-scrollbar,
-            .sql-history-list::-webkit-scrollbar,
-            .sql-pop-body::-webkit-scrollbar {
-                width: 8px;
-            }
-            .sql-fav-list::-webkit-scrollbar-thumb,
-            .sql-history-list::-webkit-scrollbar-thumb {
-                background: #f3ddb0;
-                border-radius: 999px;
-            }
-            .sql-history-list::-webkit-scrollbar-thumb {
-                background: #dbe6fb;
-            }
-            .sql-fav-item {
-                border: 1px solid #ffe6a8;
-                border-radius: 8px;
-                background: #fffdf5;
-                padding: 8px 10px 9px;
+            .sql-hub-body::-webkit-scrollbar { width: 8px; }
+            .sql-hub-body::-webkit-scrollbar-thumb { background: #dbe6fb; border-radius: 999px; }
+            .sql-hub-item {
+                border: 1px solid #e4ecfb;
+                border-radius: 10px;
+                background: #fff;
                 margin-bottom: 8px;
+                transition: border-color 0.15s, box-shadow 0.15s;
             }
-            .sql-fav-item.just-added {
-                animation: sqlFavPulse 1.5s ease-out;
+            .sql-hub-item:last-child { margin-bottom: 0; }
+            .sql-hub-item:hover {
+                border-color: #b8cdfb;
+                box-shadow: 0 2px 10px rgba(36, 90, 190, 0.08);
             }
-            @keyframes sqlFavPulse {
-                0% { background: #ffe9b0; border-color: #e0a33a; }
-                60% { background: #fff5dc; border-color: #f0d9a8; }
-                100% { background: #fffdf5; border-color: #ffe6a8; }
+            .sql-hub-item.is-fav { background: #fffdf8; border-color: #f3e3bd; }
+            .sql-hub-item.is-fav:hover { border-color: #e6c98a; }
+            .sql-hub-item.is-hit { animation: sqlHubHit 1.2s ease-out; }
+            @keyframes sqlHubHit {
+                0% { background: #fff2cf; border-color: #e0a33a; }
+                100% { background: #fffdf8; border-color: #f3e3bd; }
             }
-            .sql-fav-row {
-                display: flex;
-                gap: 6px;
-                align-items: flex-start;
-            }
-            .sql-fav-mark {
-                flex: 0 0 auto;
-                color: #e0a33a;
-                font-size: 13px;
-                line-height: 1.6;
-                user-select: none;
-            }
-            .sql-fav-sql {
-                flex: 1 1 auto;
-                min-width: 0;
-                text-align: left;
+            .sql-hub-row { display: flex; gap: 8px; align-items: stretch; }
+            .sql-hub-main { flex: 1 1 auto; min-width: 0; padding: 9px 10px 8px 12px; }
+            .sql-hub-sql {
+                display: block;
+                width: 100%;
+                padding: 0;
                 border: 0;
-                border-radius: 6px;
+                border-radius: 4px;
                 background: transparent;
                 color: #1f2a44;
-                font-size: 14px;
-                line-height: 1.45;
-                padding: 2px 4px;
+                font-family: Consolas, "Cascadia Mono", "Courier New", monospace;
+                font-size: 13px;
+                line-height: 1.55;
+                text-align: left;
                 cursor: pointer;
+                white-space: pre-wrap;
                 word-break: break-all;
-                font-weight: 400;
+                max-height: 4.8em;
+                overflow: hidden;
             }
-            .sql-fav-sql:hover {
-                background: #fff4d6;
+            .sql-hub-sql:hover { color: #1d4ea8; }
+            .sql-hub-foot {
+                display: flex;
+                align-items: center;
+                gap: 6px;
+                margin-top: 7px;
+                min-height: 26px;
             }
-            .sql-fav-del {
-                flex: 0 0 auto;
-                width: 22px;
-                height: 22px;
-                border: 1px solid #f0d9a8;
-                border-radius: 6px;
-                background: #fff;
-                color: #a8730a;
+            .sql-hub-note {
+                flex: 1 1 auto;
+                min-width: 0;
+                display: flex;
+                align-items: center;
+                gap: 5px;
+                padding: 2px 6px;
+                border: 1px dashed transparent;
+                border-radius: 5px;
+                background: transparent;
+                color: #7a6a45;
+                font-family: inherit;
                 font-size: 12px;
+                line-height: 1.5;
+                text-align: left;
+            }
+            .sql-hub-note.has-note { cursor: pointer; }
+            .sql-hub-note.has-note:hover { border-color: #e6c98a; background: #fff7e4; }
+            .sql-hub-note .tag { flex: 0 0 auto; color: #b8912f; font-weight: 600; }
+            .sql-hub-note .txt {
+                min-width: 0;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+            .sql-hub-note.is-empty .txt { color: #b9c0cf; }
+            .sql-hub-actions { flex: 0 0 auto; display: flex; align-items: center; gap: 5px; }
+            .sql-hub-btn {
+                height: 26px;
+                padding: 0 9px;
+                border: 1px solid #d8e5ff;
+                border-radius: 6px;
+                background: #f4f8ff;
+                color: #3c5f9e;
+                font-family: inherit;
+                font-size: 12px;
+                font-weight: 600;
+                line-height: 1;
+                cursor: pointer;
+                white-space: nowrap;
+            }
+            .sql-hub-btn:hover { border-color: var(--primary); color: var(--primary); background: #eaf1ff; }
+            .sql-hub-btn.is-primary { border-color: var(--primary); background: var(--primary); color: #fff; }
+            .sql-hub-btn.is-primary:hover { background: #2559e6; color: #fff; }
+            .sql-hub-btn.is-danger { border-color: #f3d9d9; background: #fffafa; color: #c04a4a; }
+            .sql-hub-btn.is-danger:hover { border-color: #e6b4b4; background: #fff1f1; color: #a93636; }
+            .sql-hub-star {
+                flex: 0 0 auto;
+                width: 36px;
+                border: 0;
+                border-left: 1px solid #edf2fc;
+                border-radius: 0 9px 9px 0;
+                background: #fafcff;
+                color: #b6c3da;
+                font-size: 17px;
                 line-height: 1;
                 padding: 0;
                 cursor: pointer;
             }
-            .sql-fav-del:hover {
-                border-color: #e0a33a;
-                background: #fff6e0;
-            }
-            /* 备注：只读态是一行可点击的文本，点击后原地变成输入框 */
-            .sql-fav-note-view {
-                display: flex;
-                align-items: flex-start;
-                gap: 6px;
-                width: 100%;
-                margin-top: 6px;
-                padding: 4px 8px;
-                border: 1px dashed #f0e0b8;
-                border-radius: 6px;
-                background: #fffdf8;
-                color: #6b5a33;
-                font-size: 13px;
-                font-weight: 400;
-                line-height: 20px;
-                text-align: left;
-                cursor: text;
-                word-break: break-word;
-            }
-            .sql-fav-note-view:hover {
-                border-color: #e0a33a;
-                background: #fffaee;
-            }
-            .sql-fav-note-view .note-tag {
-                flex: 0 0 auto;
-                color: #b8912f;
-                font-weight: 600;
-            }
-            .sql-fav-note-view .note-text {
-                flex: 1 1 auto;
-                min-width: 0;
-            }
-            .sql-fav-note-view.is-empty .note-text {
-                color: #b9c0cf;
-            }
-            .sql-fav-note-edit {
-                margin-top: 6px;
-            }
-            .sql-fav-note-input {
+            .sql-hub-star:hover { color: #e0a33a; background: #fffaf0; }
+            .sql-hub-star.is-fav { color: #e0a33a; background: #fff7e2; }
+            .sql-hub-note-edit { padding: 8px 0 2px; border-top: 1px dashed #f0e0b8; margin-top: 8px; }
+            .sql-hub-note-input {
                 display: block;
                 width: 100%;
                 box-sizing: border-box;
-                height: 30px;
-                min-height: 30px;
-                padding: 4px 8px;
+                min-height: 32px;
+                padding: 5px 8px;
                 border: 1px solid #e0a33a;
-                border-radius: 6px;
+                border-radius: 7px;
                 background: #fff;
                 color: #1f2a44;
                 font-family: inherit;
@@ -438,97 +403,35 @@
                 resize: none;
                 overflow: hidden;
                 outline: none;
-                box-shadow: 0 0 0 2px rgba(224, 163, 58, 0.15);
+                box-shadow: 0 0 0 2px rgba(224, 163, 58, 0.14);
             }
-            .sql-fav-note-actions {
+            .sql-hub-note-actions {
                 display: flex;
-                justify-content: flex-end;
                 align-items: center;
+                justify-content: flex-end;
                 gap: 6px;
-                margin-top: 5px;
+                margin-top: 6px;
             }
-            .sql-fav-note-actions button {
-                height: 24px;
-                padding: 0 10px;
-                border-radius: 6px;
-                font-size: 12px;
-                font-weight: 600;
-                line-height: 22px;
-            }
-            .sql-fav-note-counter {
-                margin-right: auto;
-                font-size: 11px;
-                color: #a8b0c2;
-            }
-            .sql-fav-note-cancel {
-                border: 1px solid #e3e9f5;
-                background: #fff;
-                color: #6f7d96;
-            }
-            .sql-fav-note-cancel:hover {
-                border-color: #c8d3e8;
-                color: #3c4f78;
-            }
-            .sql-fav-note-save {
-                border: 1px solid #e0a33a;
-                background: linear-gradient(135deg, #f0b429, #e0a33a);
-                color: #fff;
-            }
-            .sql-fav-note-save:hover {
-                background: linear-gradient(135deg, #e8a91e, #d0942c);
-            }
-            .sql-history-row {
+            .sql-hub-note-hint { margin-right: auto; font-size: 11px; color: #a8b0c2; }
+            .sql-hub-empty {
                 display: flex;
-                gap: 6px;
-                align-items: stretch;
-                margin-bottom: 8px;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                gap: 4px;
+                padding: 34px 18px;
+                text-align: center;
+                color: var(--muted);
+                font-size: 13px;
+                line-height: 1.7;
             }
-            .sql-history-row .sql-history-item {
-                margin-bottom: 0;
-                flex: 1 1 auto;
-                min-width: 0;
-            }
-            .sql-history-row.is-fav .sql-history-item {
-                border-color: #f0d9a8;
-                background: #fffdf5;
-            }
-            .sql-history-star {
-                flex: 0 0 auto;
-                width: 34px;
-                border: 1px solid #e7efff;
-                border-radius: 8px;
-                background: #f8fbff;
-                color: #b9c6de;
-                font-size: 16px;
-                line-height: 1;
-                padding: 0;
-                cursor: pointer;
-            }
-            .sql-history-star:hover {
-                border-color: #e0a33a;
-                color: #e0a33a;
-                background: #fffdf5;
-            }
-            .sql-history-star.is-fav {
-                color: #e0a33a;
-                border-color: #f0d9a8;
-                background: #fffdf5;
-            }
-            .help-icon-btn.sql-fav-btn {
-                width: auto;
-                min-width: 40px;
-                padding: 0 8px;
-                border-radius: 6px;
-                font-size: 12px;
-                font-weight: 600;
-                color: #a8730a;
-                border-color: #f0d9a8;
-                background: #fffdf5;
-            }
-            .help-icon-btn.sql-fav-btn.is-fav {
-                color: #fff;
-                border-color: #e0a33a;
-                background: linear-gradient(135deg, #f0b429, #e0a33a);
+            .sql-hub-empty .big { font-size: 26px; line-height: 1; color: #d8e2f5; }
+            .sql-hub-empty .t { color: #46577a; font-weight: 600; font-size: 14px; }
+            @media (max-width: 520px) {
+                .sql-hub-tools { flex-wrap: wrap; }
+                .sql-hub-search { max-width: none; flex-basis: 100%; }
+                .sql-hub-foot { flex-wrap: wrap; }
+                .sql-hub-actions { margin-left: auto; }
             }
             .busy-overlay {
                 position: fixed;
@@ -1759,6 +1662,7 @@
             }
             @media (max-width: 980px) {
                 .container { grid-template-columns: 1fr; }
+                .main-resizer { display: none; }
                 .pager {
                     flex-wrap: wrap;
                     align-items: stretch;
@@ -1839,6 +1743,7 @@
                 </div>
                 <div class="status" id="status">请上传 Excel、CSV、TXT 文件，或点击「CSV 文本」粘贴表数据；所有表在同一数据源中，可直接连表查询。</div>
             </div>
+            <div id="main-resizer" class="main-resizer" title="拖动调整左侧栏宽度，双击恢复默认" role="separator" aria-orientation="vertical" aria-label="调整左侧栏宽度"></div>
             <div class="panel">
                 <div class="result-head">
                     <div class="result-head-left">
@@ -1848,7 +1753,7 @@
                     </div>
                     <div class="result-tools">
                         <button id="copy-all-result-btn" class="result-tool-btn" type="button" title="复制全部查询结果（可直接粘贴到 Excel）">复制全部</button>
-                        <button id="copy-cols-btn" class="result-tool-btn" type="button" title="复制全部字段名（逗号分隔，可直接粘进 SELECT）">复制列名</button>
+                        <button id="copy-table-name-btn" class="result-tool-btn" type="button" title="复制当前「默认表」的表名，可直接粘进 FROM">复制表名</button>
                         <button id="export-xlsx-btn" class="result-tool-btn" type="button">导出 Excel</button>
                         <button id="export-csv-btn" class="result-tool-btn" type="button">导出 CSV</button>
                         <button id="preview-csv-btn" class="result-tool-btn" type="button">预览 CSV</button>
@@ -1985,16 +1890,14 @@
             let lastSqlHistoryList = [];
             const SQL_HISTORY_KEY = "excelSqlQueryHistoryV1";
             const SQL_HISTORY_MAX = 30;
-            const SQL_HISTORY_PAGE_SIZE = 10;
             /** 收藏的 SQL 单独存，不受「最近 30 条」滚动淘汰影响。 */
             const SQL_FAVORITE_KEY = "excelSqlFavoritesV1";
-            let sqlHistoryPage = 1;
             let lastSqlFavoriteList = [];
-            /** 正在编辑备注的收藏 id（null 表示没有在编辑）；草稿值不落盘，保存时才写。 */
+            /** 正在编辑备注的收藏 id（null 表示没有在编辑）；草稿不落盘，保存/关闭时才写。 */
             let editingFavId = null;
             let favNoteDraft = "";
-            /** 刚被收藏的 id，用于给对应卡片加一段高亮动画，让「联动」看得见。 */
-            let justAddedFavId = "";
+            let sqlPopHighlightId = "";
+            let sqlPopQuery = "";
             /** 弹窗当前页签："fav" 收藏 / "history" 最近执行；空串表示还没定，首次打开按内容自动挑 */
             let sqlPopTab = "";
             const HANDOFF_TEXT_TO_EXCEL_SQL_KEY = "tool-nav:handoff:text-to-excel-sql";
@@ -2765,7 +2668,7 @@
                 btn.textContent = hit ? "★ 已收藏" : "☆ 收藏";
                 var note = hit ? String(hit.note || "").trim() : "";
                 btn.title = hit
-                    ? ("这条 SQL 已收藏" + (note ? "（备注：" + note + "）" : "") + "，点击可直接改备注")
+                    ? ("这条 SQL 已收藏" + (note ? "（备注：" + note + "）" : "") + "，点击打开收藏夹")
                     : "收藏当前 SQL：长期保留，可写备注说明用途";
             }
 
@@ -2853,8 +2756,8 @@
                 var rect = btnEl.getBoundingClientRect();
                 var vw = window.innerWidth || document.documentElement.clientWidth;
                 var vh = window.innerHeight || document.documentElement.clientHeight;
-                var panelW = panel.offsetWidth || 320;
-                var panelH = panel.offsetHeight || 200;
+                var panelW = panel.offsetWidth || 360;
+                var panelH = panel.offsetHeight || 240;
                 var left = rect.left;
                 if (left + panelW > vw - 8) left = vw - panelW - 8;
                 if (left < 8) left = 8;
@@ -2868,245 +2771,237 @@
                 panel.style.top = Math.round(top) + "px";
             }
 
+            var SQL_POP_TAB_KEY = "excelSqlPopTabV2";
+
+            function saveSqlPopTab(tab) {
+                try { localStorage.setItem(SQL_POP_TAB_KEY, tab); } catch (err) { /* ignore */ }
+            }
+
+            function loadSqlPopTab() {
+                try {
+                    var t = localStorage.getItem(SQL_POP_TAB_KEY);
+                    if (t === "fav" || t === "history") return t;
+                } catch (err) { /* ignore */ }
+                return "";
+            }
+
+            /** 当前页签：用户选过就记住；第一次打开时有收藏看收藏，否则看最近。 */
+            function resolveSqlPopTab() {
+                if (sqlPopTab === "fav" || sqlPopTab === "history") return sqlPopTab;
+                var saved = loadSqlPopTab();
+                if (saved) {
+                    sqlPopTab = saved;
+                    return sqlPopTab;
+                }
+                sqlPopTab = lastSqlFavoriteList.length ? "fav" : "history";
+                return sqlPopTab;
+            }
+
             function closeSqlHistoryPop() {
                 var pop = document.getElementById("sql-history-pop");
                 if (!pop) return;
-                // 关面板前把没点「保存」的备注草稿落盘，避免用户以为白打了字
                 var saved = flushFavNoteDraft();
                 if (pop.classList.contains("show")) {
                     pop.classList.remove("show");
                     pop.setAttribute("aria-hidden", "true");
                 }
                 if (saved) {
-                    // 草稿已写盘：重渲染成只读展示，下次打开不会残留编辑框
-                    renderSqlHistoryPop();
                     syncSqlFavBtnState();
                     setStatus("备注已保存。", false);
                 }
             }
 
-            function renderFavNoteView(id, note) {
-                var text = String(note || "").trim();
-                var empty = !text;
-                return "<button type=\"button\" class=\"sql-fav-note-view" + (empty ? " is-empty" : "")
-                    + "\" data-fav-id=\"" + escapeHtml(id) + "\" title=\"点击写备注：说明这个 SQL 是干嘛的\">"
-                    + "<span class=\"note-tag\">备注</span>"
-                    + "<span class=\"note-text\">" + (empty ? "点这里写一句备注" : escapeHtml(text)) + "</span>"
-                    + "</button>";
+            function autosizeFavNoteInput(ta) {
+                if (!ta) return;
+                var maxH = 96;
+                ta.style.height = "auto";
+                var h = Math.min(maxH, Math.max(32, ta.scrollHeight));
+                ta.style.height = h + "px";
+                ta.style.overflowY = ta.scrollHeight > maxH ? "auto" : "hidden";
             }
 
-            function renderFavNoteEditor(id, draft) {
-                return "<div class=\"sql-fav-note-edit\" data-fav-id=\"" + escapeHtml(id) + "\">"
-                    + "<textarea class=\"sql-fav-note-input\" data-fav-id=\"" + escapeHtml(id)
-                    + "\" rows=\"1\" maxlength=\"200\" placeholder=\"例如：查交强险里赔款超过 5 万的案子\">"
-                    + escapeHtml(draft) + "</textarea>"
-                    + "<div class=\"sql-fav-note-actions\">"
-                    + "<span class=\"sql-fav-note-counter\">Enter 保存 · Esc 取消</span>"
-                    + "<button type=\"button\" class=\"sql-fav-note-cancel\" data-fav-id=\"" + escapeHtml(id) + "\">取消</button>"
-                    + "<button type=\"button\" class=\"sql-fav-note-save\" data-fav-id=\"" + escapeHtml(id) + "\">保存</button>"
+            /** 进入备注编辑时光标落在末尾，避免一打字就把原备注替换掉 */
+            function focusFavNoteInput(pop) {
+                if (!pop) return;
+                var ta = pop.querySelector(".sql-hub-note-input");
+                if (!ta) return;
+                autosizeFavNoteInput(ta);
+                ta.focus();
+                var len = ta.value.length;
+                try { ta.setSelectionRange(len, len); } catch (err) { /* ignore */ }
+            }
+
+            function sqlHubSearchEmptyHtml() {
+                return "<div class=\"sql-hub-empty\">"
+                    + "<div class=\"big\">⌕</div>"
+                    + "<div class=\"t\">没有匹配的记录</div>"
+                    + "<div>换个关键词试试，或清空搜索框查看全部。</div>"
+                    + "</div>";
+            }
+
+            function renderSqlHubNoteEditor() {
+                return "<div class=\"sql-hub-note-edit\">"
+                    + "<textarea class=\"sql-hub-note-input\" rows=\"1\" maxlength=\"200\" placeholder=\"写一句备注，说明这条 SQL 是做什么的\">"
+                    + escapeHtml(favNoteDraft) + "</textarea>"
+                    + "<div class=\"sql-hub-note-actions\">"
+                    + "<span class=\"sql-hub-note-hint\">Enter 保存 · Shift+Enter 换行 · Esc 取消</span>"
+                    + "<button type=\"button\" class=\"sql-hub-btn\" data-act=\"cancel-note\">取消</button>"
+                    + "<button type=\"button\" class=\"sql-hub-btn is-primary\" data-act=\"save-note\">保存备注</button>"
                     + "</div></div>";
             }
 
-            /** 收藏页签内容（页签头在 Tab 栏，这里只出卡片列表） */
-            function renderSqlFavoriteTab() {
-                if (!lastSqlFavoriteList.length) {
-                    return "<div class=\"sql-fav-empty\">"
-                        + "<span>还没有收藏的 SQL。</span>"
-                        + "<span>写一条 SQL 后点框上方的「☆ 收藏」，或在「最近」页签点右侧的 ☆。</span>"
+            function renderSqlHubFavCard(item) {
+                var id = escapeHtml(item.id);
+                var editing = editingFavId === item.id;
+                var pulse = sqlPopHighlightId === item.id ? " is-hit" : "";
+                var note = String(item.note || "").trim();
+                var sqlBtn = "<button type=\"button\" class=\"sql-hub-sql\" data-act=\"fill-fav\" data-id=\""
+                    + id + "\" title=\"点击填入 SQL 语句框\">" + escapeHtml(item.sql) + "</button>";
+                if (editing) {
+                    return "<div class=\"sql-hub-item is-fav" + pulse + "\" data-fav-id=\"" + id + "\">"
+                        + "<div class=\"sql-hub-main\">" + sqlBtn + renderSqlHubNoteEditor() + "</div>"
                         + "</div>";
                 }
-                return "<div class=\"sql-fav-list\">" + lastSqlFavoriteList.map(function (item) {
-                    var id = escapeHtml(item.id);
-                    var editing = editingFavId === item.id;
-                    var pulse = justAddedFavId === item.id ? " just-added" : "";
-                    return "<div class=\"sql-fav-item" + pulse + "\" data-fav-id=\"" + id + "\">"
-                        + "<div class=\"sql-fav-row\">"
-                        + "<span class=\"sql-fav-mark\">★</span>"
-                        + "<button type=\"button\" class=\"sql-fav-sql\" data-fav-id=\"" + id
-                        + "\" title=\"点击填入 SQL 语句框\">" + escapeHtml(item.sql) + "</button>"
-                        + "<button type=\"button\" class=\"sql-fav-del\" data-fav-id=\"" + id
-                        + "\" title=\"取消收藏\">✕</button>"
-                        + "</div>"
-                        + (editing
-                            ? renderFavNoteEditor(item.id, favNoteDraft)
-                            : renderFavNoteView(item.id, item.note))
-                        + "</div>";
-                }).join("") + "</div>";
+                return "<div class=\"sql-hub-item is-fav" + pulse + "\" data-fav-id=\"" + id + "\">"
+                    + "<div class=\"sql-hub-main\">" + sqlBtn
+                    + "<div class=\"sql-hub-foot\">"
+                    + "<button type=\"button\" class=\"sql-hub-note" + (note ? " has-note" : " is-empty")
+                    + "\" data-act=\"edit-note\" data-id=\"" + id + "\" title=\""
+                    + (note ? escapeHtml(note).replace(/"/g, "&quot;") + "（点击修改）" : "点击添加备注") + "\">"
+                    + "<span class=\"tag\">备注</span><span class=\"txt\">"
+                    + (note ? escapeHtml(note) : "未写备注，点击添加") + "</span></button>"
+                    + "<div class=\"sql-hub-actions\">"
+                    + "<button type=\"button\" class=\"sql-hub-btn\" data-act=\"edit-note\" data-id=\"" + id + "\">改备注</button>"
+                    + "<button type=\"button\" class=\"sql-hub-btn is-primary\" data-act=\"fill-fav\" data-id=\"" + id + "\">填入</button>"
+                    + "<button type=\"button\" class=\"sql-hub-btn is-danger\" data-act=\"remove-fav\" data-id=\"" + id + "\">取消收藏</button>"
+                    + "</div></div></div></div>";
             }
 
-            /** 最近执行页签内容：标题 + 列表（内部滚动）+ 分页条固定在底部 */
-            function renderSqlHistoryTab() {
-                var total = lastSqlHistoryList.length;
-                if (!total) {
-                    return "<div class=\"sql-history-empty\">"
-                        + "<span>暂无执行记录。</span>"
-                        + "<span>SQL 执行成功后会自动记进这里，最多保留 " + SQL_HISTORY_MAX + " 条。</span>"
+            function renderSqlHubHistoryCard(sql, idx, isFav) {
+                return "<div class=\"sql-hub-item" + (isFav ? " is-fav" : "") + "\">"
+                    + "<div class=\"sql-hub-row\">"
+                    + "<div class=\"sql-hub-main\">"
+                    + "<button type=\"button\" class=\"sql-hub-sql\" data-act=\"fill-history\" data-idx=\"" + idx
+                    + "\" title=\"点击填入 SQL 语句框\">" + escapeHtml(sql) + "</button>"
+                    + "</div>"
+                    + "<button type=\"button\" class=\"sql-hub-star" + (isFav ? " is-fav" : "")
+                    + "\" data-act=\"toggle-star\" data-idx=\"" + idx + "\" title=\""
+                    + (isFav ? "已收藏，点击取消收藏" : "收藏这条 SQL") + "\">"
+                    + (isFav ? "★" : "☆") + "</button>"
+                    + "</div></div>";
+            }
+
+            function renderFavListHtml() {
+                if (!lastSqlFavoriteList.length) {
+                    return "<div class=\"sql-hub-empty\">"
+                        + "<div class=\"big\">☆</div>"
+                        + "<div class=\"t\">还没有收藏的 SQL</div>"
+                        + "<div>写一条 SQL 后点语句框上方的「☆ 收藏」；<br>也可以在「最近」页签点右侧的 ☆ 收藏常用语句。</div>"
                         + "</div>";
                 }
-                var totalPages = Math.max(1, Math.ceil(total / SQL_HISTORY_PAGE_SIZE));
-                if (sqlHistoryPage > totalPages) sqlHistoryPage = totalPages;
-                if (sqlHistoryPage < 1) sqlHistoryPage = 1;
-                var start = (sqlHistoryPage - 1) * SQL_HISTORY_PAGE_SIZE;
-                var pageItems = lastSqlHistoryList.slice(start, start + SQL_HISTORY_PAGE_SIZE);
+                var q = sqlPopQuery.trim().toLowerCase();
+                var items = lastSqlFavoriteList.filter(function (x) {
+                    if (!q) return true;
+                    return (x.sql + " " + (x.note || "")).toLowerCase().indexOf(q) !== -1;
+                });
+                if (!items.length) return sqlHubSearchEmptyHtml();
+                return items.map(renderSqlHubFavCard).join("");
+            }
+
+            function renderHistoryListHtml() {
+                if (!lastSqlHistoryList.length) {
+                    return "<div class=\"sql-hub-empty\">"
+                        + "<div class=\"big\">◷</div>"
+                        + "<div class=\"t\">暂无执行记录</div>"
+                        + "<div>SQL 执行成功后会自动记入这里，最多保留 " + SQL_HISTORY_MAX + " 条；点右侧 ☆ 可收藏。</div>"
+                        + "</div>";
+                }
+                var q = sqlPopQuery.trim().toLowerCase();
                 var favKeys = {};
                 lastSqlFavoriteList.forEach(function (f) {
                     favKeys[normalizeSqlHistoryDedupKey(f.sql)] = true;
                 });
-                var html = "<div class=\"sql-history-title\">最近 " + total
-                    + " 条（已去重，最新在上）· 点一条填入 SQL 框，右侧 ☆ 收藏</div>"
-                    + "<div class=\"sql-history-list\">"
-                    + pageItems.map(function (sql, i) {
-                        var idx = start + i;
-                        var starred = favKeys[normalizeSqlHistoryDedupKey(sql)] ? " is-fav" : "";
-                        return "<div class=\"sql-history-row" + starred + "\">"
-                            + "<button type=\"button\" class=\"sql-history-item\" data-idx=\"" + idx + "\">"
-                            + escapeHtml(sql) + "</button>"
-                            + "<button type=\"button\" class=\"sql-history-star" + starred + "\" data-idx=\"" + idx
-                            + "\" title=\"" + (starred ? "已收藏，点击取消" : "收藏这条 SQL") + "\">"
-                            + (starred ? "★" : "☆") + "</button>"
-                            + "</div>";
-                    }).join("")
-                    + "</div>";
-                if (totalPages > 1) {
-                    html += "<div class=\"sql-history-pager\">"
-                        + "<button type=\"button\" class=\"sql-history-page-btn\" data-act=\"prev\""
-                        + (sqlHistoryPage <= 1 ? " disabled" : "") + ">‹</button>"
-                        + "<span class=\"sql-history-page-info\">第 " + sqlHistoryPage + "/" + totalPages + " 页</span>"
-                        + "<button type=\"button\" class=\"sql-history-page-btn\" data-act=\"next\""
-                        + (sqlHistoryPage >= totalPages ? " disabled" : "") + ">›</button>"
-                        + "</div>";
-                }
+                var html = "";
+                lastSqlHistoryList.forEach(function (sql, idx) {
+                    if (q && sql.toLowerCase().indexOf(q) === -1) return;
+                    var fav = !!favKeys[normalizeSqlHistoryDedupKey(sql)];
+                    html += renderSqlHubHistoryCard(sql, idx, fav);
+                });
+                if (!html) return sqlHubSearchEmptyHtml();
                 return html;
             }
 
-            var SQL_POP_CLOCK_SVG = "<svg class=\"tab-ico\" width=\"12\" height=\"12\" viewBox=\"0 0 24 24\""
-                + " aria-hidden=\"true\"><path fill=\"currentColor\" d=\"M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6a6 6 0"
-                + " 1 1 6 6v-2h2v2a8 8 0 1 0-2.343-5.657L13 3zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z\"/></svg>";
-
-            /** 当前页签：用户点过就以用户选择为准；没点过时按内容自动挑一次（有收藏就看收藏）。 */
-            function resolveSqlPopTab() {
-                if (sqlPopTab === "fav" || sqlPopTab === "history") return sqlPopTab;
-                sqlPopTab = lastSqlFavoriteList.length ? "fav" : "history";
-                return sqlPopTab;
-            }
-
-            function renderSqlPopTabs() {
-                var active = resolveSqlPopTab();
-                var hint = active === "history"
-                    ? "点 SQL 直接填入语句框"
-                    : "长期有效 · 点「备注」可编辑";
-                return "<div class=\"sql-pop-tabs\" role=\"tablist\">"
-                    + "<button type=\"button\" class=\"sql-pop-tab" + (active === "fav" ? " is-active" : "")
-                    + "\" data-tab=\"fav\" role=\"tab\" aria-selected=\"" + (active === "fav") + "\">"
-                    + "<span class=\"tab-star\">★</span>收藏"
-                    + "<span class=\"sql-pop-tab-num\">" + lastSqlFavoriteList.length + "</span>"
-                    + "</button>"
-                    + "<button type=\"button\" class=\"sql-pop-tab" + (active === "history" ? " is-active" : "")
-                    + "\" data-tab=\"history\" role=\"tab\" aria-selected=\"" + (active === "history") + "\">"
-                    + SQL_POP_CLOCK_SVG + "最近"
-                    + "<span class=\"sql-pop-tab-num\">" + lastSqlHistoryList.length + "</span>"
-                    + "</button>"
-                    + "<span class=\"sql-pop-tab-hint\">" + hint + "</span>"
-                    + "</div>";
-            }
-
-            /** 页签内部列表的滚动位置：重渲染（保存备注、收藏、翻页）时保持不跳 */
-            function captureSqlPopScroll() {
+            function renderSqlHubShell() {
                 var pop = document.getElementById("sql-history-pop");
-                var el = pop && pop.querySelector(".sql-fav-list, .sql-history-list");
-                return el ? el.scrollTop : 0;
-            }
-
-            function setSqlPopScroll(top) {
-                var pop = document.getElementById("sql-history-pop");
-                var el = pop && pop.querySelector(".sql-fav-list, .sql-history-list");
-                if (el) el.scrollTop = Math.max(0, top || 0);
-            }
-
-            /** 在「最近」页签收藏时，给收藏页签的数字角标来一下脉冲，让联动看得见 */
-            function bumpFavTabBadge() {
-                var pop = document.getElementById("sql-history-pop");
-                var num = pop && pop.querySelector(".sql-pop-tab[data-tab=\"fav\"] .sql-pop-tab-num");
-                if (!num) return;
-                num.classList.remove("bump");
-                void num.offsetWidth;
-                num.classList.add("bump");
-            }
-
-            function switchSqlPopTab(tab) {
-                var next = tab === "history" ? "history" : "fav";
-                if (next === sqlPopTab && document.getElementById("sql-history-pop").classList.contains("show")) {
-                    return;
-                }
-                // 离开备注编辑视为「编辑完成」，与切换编辑自动保存保持一致
-                var saved = flushFavNoteDraft();
-                sqlPopTab = next;
-                renderSqlHistoryPop();
-                setSqlPopScroll(0);
-                if (saved) syncSqlFavBtnState();
-            }
-
-            function renderSqlHistoryPop(keepScroll) {
-                var pop = document.getElementById("sql-history-pop");
-                var btn = document.getElementById("sql-history-btn");
                 if (!pop) return;
                 lastSqlHistoryList = loadSqlHistory();
                 lastSqlFavoriteList = loadSqlFavorites();
-                // 正在编辑的那条被删掉了：清掉编辑态，避免留下悬空草稿
                 if (editingFavId && !lastSqlFavoriteList.some(function (x) { return x.id === editingFavId; })) {
                     editingFavId = null;
                     favNoteDraft = "";
                 }
-                if (sqlPopTab !== "history" && sqlPopTab !== "fav") resolveSqlPopTab();
-                // 收藏页签下没有收藏、但历史里有记录时，不强行换页签（保留用户选择）
-                var scrollTop = keepScroll ? captureSqlPopScroll() : 0;
-                var bodyHtml = sqlPopTab === "history" ? renderSqlHistoryTab() : renderSqlFavoriteTab();
-                pop.innerHTML = renderSqlPopTabs() + "<div class=\"sql-pop-body\">" + bodyHtml + "</div>";
-                if (keepScroll) setSqlPopScroll(scrollTop);
-                var visible = pop.classList.contains("show");
-                if (btn && visible) {
-                    adjustSqlHistoryPopupPosition(pop, btn);
+                pop.innerHTML = "<div class=\"sql-hub-head\">"
+                    + "<span class=\"sql-hub-title\"><span class=\"ico\">★</span>SQL 收藏与历史</span>"
+                    + "<button type=\"button\" class=\"sql-hub-close\" data-act=\"close\" title=\"关闭\" aria-label=\"关闭\">×</button>"
+                    + "</div>"
+                    + "<div class=\"sql-hub-tools\">"
+                    + "<div class=\"sql-hub-tabs\" role=\"tablist\">"
+                    + "<button type=\"button\" class=\"sql-hub-tab\" data-tab=\"fav\" role=\"tab\"><span class=\"star\">★</span>收藏<span class=\"cnt\" data-cnt=\"fav\">0</span></button>"
+                    + "<button type=\"button\" class=\"sql-hub-tab\" data-tab=\"history\" role=\"tab\">最近<span class=\"cnt\" data-cnt=\"history\">0</span></button>"
+                    + "</div>"
+                    + "<label class=\"sql-hub-search\"><span class=\"ico\">"
+                    + "<svg width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path fill=\"currentColor\" d=\"M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z\"/></svg>"
+                    + "</span><input class=\"sql-hub-search-input\" type=\"search\" placeholder=\"搜索 SQL 或备注\" autocomplete=\"off\"></label>"
+                    + "</div>"
+                    + "<div class=\"sql-hub-body\" id=\"sql-hub-body\"></div>";
+                renderSqlHubList(false);
+            }
+
+            function renderSqlHubList(keepScroll) {
+                var pop = document.getElementById("sql-history-pop");
+                if (!pop) return;
+                lastSqlHistoryList = loadSqlHistory();
+                lastSqlFavoriteList = loadSqlFavorites();
+                if (editingFavId && !lastSqlFavoriteList.some(function (x) { return x.id === editingFavId; })) {
+                    editingFavId = null;
+                    favNoteDraft = "";
                 }
-                // 面板隐藏时 focus 会失效，所以只在已经展开的情况下聚焦
-                if (editingFavId && visible) focusFavNoteInput(pop);
+                var active = resolveSqlPopTab();
+                var tabs = pop.querySelectorAll(".sql-hub-tab");
+                for (var i = 0; i < tabs.length; i++) {
+                    var tabEl = tabs[i];
+                    var isActive = tabEl.getAttribute("data-tab") === active;
+                    tabEl.classList.toggle("is-active", isActive);
+                    tabEl.setAttribute("aria-selected", isActive ? "true" : "false");
+                }
+                var cntFav = pop.querySelector('[data-cnt="fav"]');
+                var cntHis = pop.querySelector('[data-cnt="history"]');
+                if (cntFav) cntFav.textContent = String(lastSqlFavoriteList.length);
+                if (cntHis) cntHis.textContent = String(lastSqlHistoryList.length);
+                var body = document.getElementById("sql-hub-body");
+                if (!body) return;
+                var scrollTop = keepScroll ? body.scrollTop : 0;
+                body.innerHTML = active === "fav" ? renderFavListHtml() : renderHistoryListHtml();
+                body.scrollTop = scrollTop;
             }
 
             function showSqlHistoryPop(tab) {
                 var pop = document.getElementById("sql-history-pop");
                 var btn = document.getElementById("sql-history-btn");
                 if (!pop || !btn) return;
-                if (tab) sqlPopTab = tab === "history" ? "history" : "fav";
+                if (tab === "fav" || tab === "history") {
+                    sqlPopTab = tab;
+                    saveSqlPopTab(tab);
+                }
                 closeAllFilterPopup();
                 hideCopyMenu();
-                sqlHistoryPage = 1;
-                renderSqlHistoryPop();
+                sqlPopQuery = "";
+                sqlPopHighlightId = "";
+                renderSqlHubShell();
                 pop.classList.add("show");
                 pop.setAttribute("aria-hidden", "false");
                 adjustSqlHistoryPopupPosition(pop, btn);
-                setSqlPopScroll(0);
                 if (editingFavId) focusFavNoteInput(pop);
-            }
-
-            /** 打开面板；favId 对应收藏会被滚动到可见处，enterEdit 为真时直接进入备注编辑。 */
-            function openSqlHistoryPopFor(favId, enterEdit) {
-                var pop = document.getElementById("sql-history-pop");
-                if (!pop) return;
-                if (favId) sqlPopTab = "fav";
-                if (favId && enterEdit) {
-                    flushFavNoteDraft();
-                    var fav = findSqlFavoriteById(favId);
-                    if (fav) {
-                        editingFavId = fav.id;
-                        favNoteDraft = String(fav.note || "");
-                    }
-                }
-                showSqlHistoryPop();
-                if (favId) {
-                    var card = pop.querySelector(".sql-fav-item[data-fav-id=\"" + favId + "\"]");
-                    if (card && !editingFavId && typeof card.scrollIntoView === "function") {
-                        card.scrollIntoView({ block: "nearest" });
-                    }
-                }
             }
 
             function toggleSqlHistoryPop() {
@@ -3119,6 +3014,33 @@
                 showSqlHistoryPop();
             }
 
+            function openSqlHistoryPopFor(favId, enterEdit) {
+                var pop = document.getElementById("sql-history-pop");
+                if (!pop) return;
+                if (favId && enterEdit) {
+                    flushFavNoteDraft();
+                    var fav = findSqlFavoriteById(favId);
+                    if (fav) {
+                        editingFavId = fav.id;
+                        favNoteDraft = String(fav.note || "");
+                    }
+                }
+                showSqlHistoryPop(favId ? "fav" : undefined);
+                if (favId) {
+                    var card = pop.querySelector(".sql-hub-item[data-fav-id=\"" + favId + "\"]");
+                    if (card) {
+                        if (typeof card.scrollIntoView === "function") card.scrollIntoView({ block: "nearest" });
+                        if (!editingFavId) {
+                            card.classList.add("is-hit");
+                            sqlPopHighlightId = favId;
+                            window.setTimeout(function () {
+                                if (sqlPopHighlightId === favId) sqlPopHighlightId = "";
+                            }, 1300);
+                        }
+                    }
+                }
+            }
+
             function startFavNoteEdit(id) {
                 if (editingFavId === id) {
                     focusFavNoteInput(document.getElementById("sql-history-pop"));
@@ -3129,16 +3051,16 @@
                 if (!fav) return;
                 editingFavId = id;
                 favNoteDraft = String(fav.note || "");
-                renderSqlHistoryPop(true);
+                renderSqlHubList(true);
+                focusFavNoteInput(document.getElementById("sql-history-pop"));
             }
 
             function cancelFavNoteEdit() {
                 editingFavId = null;
                 favNoteDraft = "";
-                renderSqlHistoryPop(true);
+                renderSqlHubList(true);
             }
 
-            /** 保存备注：只在点「保存」/ Enter / 关闭面板时写盘一次。 */
             function commitFavNoteEdit(silent) {
                 if (!editingFavId) return;
                 var id = editingFavId;
@@ -3146,38 +3068,36 @@
                 editingFavId = null;
                 favNoteDraft = "";
                 updateSqlFavoriteNote(id, text);
-                renderSqlHistoryPop(true);
+                renderSqlHubList(true);
                 syncSqlFavBtnState();
                 if (!silent) setStatus(text ? "备注已保存。" : "备注已清空。", false);
             }
 
-            /** 编辑备注时 textarea 跟随内容长高（最多 4 行左右，超出滚动） */
-            function autosizeFavNoteInput(ta) {
-                if (!ta) return;
-                var maxH = 96;
-                ta.style.height = "auto";
-                var h = Math.min(maxH, Math.max(30, ta.scrollHeight));
-                ta.style.height = h + "px";
-                ta.style.overflowY = ta.scrollHeight > maxH ? "auto" : "hidden";
+            function switchSqlPopTab(tab) {
+                var next = tab === "history" ? "history" : "fav";
+                if (next === sqlPopTab) return;
+                var saved = flushFavNoteDraft();
+                sqlPopTab = next;
+                saveSqlPopTab(next);
+                sqlPopQuery = "";
+                var input = document.querySelector("#sql-history-pop .sql-hub-search-input");
+                if (input) input.value = "";
+                renderSqlHubList(false);
+                syncSqlFavBtnState();
+                if (saved) setStatus("备注已保存。", false);
             }
 
-            /** 进入备注编辑：光标落在末尾（不要全选，否则一打字原备注就被整条替换） */
-            function focusFavNoteInput(pop) {
-                if (!pop) return;
-                var ta = pop.querySelector(".sql-fav-note-input");
-                if (!ta) return;
-                autosizeFavNoteInput(ta);
-                ta.focus();
-                var len = ta.value.length;
+            function fillSqlFromHub(sql, msg) {
+                if (sql == null) return;
+                closeSqlHistoryPop();
+                var ta = document.getElementById("sql-input");
+                ta.value = String(sql);
+                syncSqlFavBtnState();
                 try {
-                    ta.setSelectionRange(len, len);
-                } catch (err) {
-                    // ignore
-                }
-                var item = ta.closest(".sql-fav-item");
-                if (item && typeof item.scrollIntoView === "function") {
-                    item.scrollIntoView({ block: "nearest" });
-                }
+                    ta.focus();
+                    ta.setSelectionRange(ta.value.length, ta.value.length);
+                } catch (err) { /* ignore */ }
+                setStatus(msg || "已填入 SQL，可直接执行。", false);
             }
 
             function pad2(v) {
@@ -3707,7 +3627,7 @@
                         + "<b>" + escapeHtml(item.tableName) + "</b>"
                         + "<span class=\"table-item-meta\">" + rowHint + "</span>"
                         + "<button class=\"table-item-copy\" type=\"button\" data-table=\""
-                        + escapeHtml(item.tableName) + "\" title=\"复制该表全部字段名（逗号分隔）\">复制列名</button>"
+                        + escapeHtml(item.tableName) + "\" title=\"复制该表的表名，可直接粘进 FROM\">复制表名</button>"
                         + "</div>"
                         + "<div class=\"table-cols\"><span class=\"table-cols-label\">列: </span>" + colHtml + "</div>";
                     list.appendChild(div);
@@ -7581,13 +7501,11 @@
                 var btn = e.target.closest(".table-item-copy");
                 if (!btn) return;
                 var name = btn.getAttribute("data-table");
-                var db = dbStore[UNIFIED_DB_KEY];
-                var t = db && db.tables.find(function (x) { return x.tableName === name; });
-                if (!t || !t.columns || !t.columns.length) {
-                    setStatus("该表没有字段可复制。", true);
+                if (!name) {
+                    setStatus("该表没有可复制的表名。", true);
                     return;
                 }
-                writeClipboardText(t.columns.join(", "), "已复制 " + t.columns.length + " 个字段名");
+                writeClipboardText(name, "已复制表名：" + name);
             });
             document.getElementById("table-list").addEventListener("dblclick", function (e) {
                 var colEl = e.target.closest(".table-col-name");
@@ -7622,6 +7540,66 @@
             document.getElementById("csv-modal-mask").addEventListener("click", function (e) {
                 if (e.target.id === "csv-modal-mask") closeCsvModal();
             });
+            (function bindMainPanelResize() {
+                var container = document.querySelector(".container");
+                var resizer = document.getElementById("main-resizer");
+                if (!container || !resizer) return;
+                var STORAGE_KEY = "excelSqlLeftWidthV1";
+                var MIN_W = 260;
+                var DEFAULT_W = 360;
+                function clampWidth(w) {
+                    var maxW = Math.max(MIN_W, Math.min(window.innerWidth - 380, Math.floor(window.innerWidth * 0.56)));
+                    return Math.round(Math.max(MIN_W, Math.min(maxW, w)));
+                }
+                function applyWidth(w, persist) {
+                    var next = clampWidth(w);
+                    container.style.setProperty("--left-width", next + "px");
+                    if (persist) {
+                        try { localStorage.setItem(STORAGE_KEY, String(next)); } catch (err) { /* ignore */ }
+                    }
+                    return next;
+                }
+                try {
+                    var saved = parseInt(localStorage.getItem(STORAGE_KEY), 10);
+                    if (saved > 0) applyWidth(saved, false);
+                } catch (err) { /* ignore */ }
+                var dragging = false;
+                function onMove(e) {
+                    if (!dragging) return;
+                    var rect = container.getBoundingClientRect();
+                    applyWidth(e.clientX - rect.left, false);
+                }
+                function onUp() {
+                    if (!dragging) return;
+                    dragging = false;
+                    container.classList.remove("is-resizing");
+                    document.body.style.cursor = "";
+                    document.body.style.userSelect = "";
+                    document.removeEventListener("mousemove", onMove);
+                    document.removeEventListener("mouseup", onUp);
+                    var cur = parseInt(container.style.getPropertyValue("--left-width"), 10);
+                    if (cur > 0) applyWidth(cur, true);
+                }
+                resizer.addEventListener("mousedown", function (e) {
+                    if (e.button !== 0 || leftCollapsed) return;
+                    e.preventDefault();
+                    dragging = true;
+                    container.classList.add("is-resizing");
+                    document.body.style.cursor = "col-resize";
+                    document.body.style.userSelect = "none";
+                    document.addEventListener("mousemove", onMove);
+                    document.addEventListener("mouseup", onUp);
+                });
+                resizer.addEventListener("dblclick", function () {
+                    if (leftCollapsed) return;
+                    applyWidth(DEFAULT_W, true);
+                });
+                window.addEventListener("resize", function () {
+                    if (leftCollapsed) return;
+                    var cur = parseInt(container.style.getPropertyValue("--left-width"), 10);
+                    if (cur > 0) applyWidth(cur, false);
+                });
+            })();
             (function bindCsvSplitResize() {
                 var split = document.getElementById("csv-split");
                 var resizer = document.getElementById("csv-split-resizer");
@@ -7838,12 +7816,14 @@
                 URL.revokeObjectURL(url);
                 setStatus("已导出 CSV（" + fileName + "）。", false);
             });
-            document.getElementById("copy-cols-btn").addEventListener("click", function () {
-                if (!currentCols.length) {
-                    setStatus("还没有查询结果，没有可复制的字段名。", true);
+            document.getElementById("copy-table-name-btn").addEventListener("click", function () {
+                var sel = document.getElementById("table-select");
+                var name = sel && sel.value;
+                if (!name) {
+                    setStatus("请先上传文件加载表，再复制表名。", true);
                     return;
                 }
-                writeClipboardText(currentCols.join(", "), "已复制 " + currentCols.length + " 个字段名");
+                writeClipboardText(name, "已复制表名：" + name);
             });
             document.getElementById("copy-all-result-btn").addEventListener("click", function () {
                 if (!currentViewRows.length) {
@@ -7883,125 +7863,95 @@
             });
             document.getElementById("sql-history-pop").addEventListener("click", function (e) {
                 e.stopPropagation();
-                var tabBtn = e.target.closest(".sql-pop-tab");
+                var tabBtn = e.target.closest(".sql-hub-tab");
                 if (tabBtn) {
                     switchSqlPopTab(tabBtn.getAttribute("data-tab"));
                     return;
                 }
-                var saveBtn = e.target.closest(".sql-fav-note-save");
-                if (saveBtn) {
+                var actEl = e.target.closest("[data-act]");
+                if (!actEl) return;
+                var act = actEl.getAttribute("data-act");
+                if (act === "close") {
+                    closeSqlHistoryPop();
+                    return;
+                }
+                if (act === "fill-fav") {
+                    var favId = actEl.getAttribute("data-id");
+                    var fav = lastSqlFavoriteList.find(function (x) { return x.id === favId; });
+                    if (!fav) fav = findSqlFavoriteById(favId);
+                    if (fav) fillSqlFromHub(fav.sql, "已填入收藏的 SQL，可直接执行。");
+                    return;
+                }
+                if (act === "fill-history") {
+                    var hIdx = Number(actEl.getAttribute("data-idx"));
+                    if (lastSqlHistoryList[hIdx] != null) {
+                        fillSqlFromHub(lastSqlHistoryList[hIdx], "已填入历史 SQL，可直接执行。");
+                    }
+                    return;
+                }
+                if (act === "edit-note") {
+                    startFavNoteEdit(actEl.getAttribute("data-id"));
+                    return;
+                }
+                if (act === "save-note") {
                     commitFavNoteEdit();
                     return;
                 }
-                var cancelBtn = e.target.closest(".sql-fav-note-cancel");
-                if (cancelBtn) {
+                if (act === "cancel-note") {
                     cancelFavNoteEdit();
                     return;
                 }
-                var noteView = e.target.closest(".sql-fav-note-view");
-                if (noteView) {
-                    startFavNoteEdit(noteView.getAttribute("data-fav-id"));
-                    return;
-                }
-                var favSqlBtn = e.target.closest(".sql-fav-sql");
-                if (favSqlBtn) {
-                    flushFavNoteDraft();
-                    var favId = favSqlBtn.getAttribute("data-fav-id");
-                    var fav = lastSqlFavoriteList.find(function (x) { return x.id === favId; });
-                    if (fav) {
-                        document.getElementById("sql-input").value = fav.sql;
-                        syncSqlFavBtnState();
-                        closeSqlHistoryPop();
-                        setStatus("已填入收藏的 SQL，可直接执行。", false);
-                    }
-                    return;
-                }
-                var favDelBtn = e.target.closest(".sql-fav-del");
-                if (favDelBtn) {
-                    var delId = favDelBtn.getAttribute("data-fav-id");
-                    if (editingFavId === delId) {
+                if (act === "remove-fav") {
+                    var rmId = actEl.getAttribute("data-id");
+                    if (editingFavId === rmId) {
                         editingFavId = null;
                         favNoteDraft = "";
                     }
-                    removeSqlFavorite(delId);
-                    justAddedFavId = "";
-                    renderSqlHistoryPop(true);
+                    removeSqlFavorite(rmId);
+                    renderSqlHubList(true);
                     syncSqlFavBtnState();
                     setStatus("已取消收藏。", false);
                     return;
                 }
-                var starBtn = e.target.closest(".sql-history-star");
-                if (starBtn) {
-                    var sIdx = Number(starBtn.getAttribute("data-idx"));
-                    var sSql = lastSqlHistoryList[sIdx];
-                    if (sSql != null) {
-                        flushFavNoteDraft();
-                        var existFav = findSqlFavorite(sSql);
-                        if (existFav) {
-                            if (editingFavId === existFav.id) {
-                                editingFavId = null;
-                                favNoteDraft = "";
-                            }
-                            removeSqlFavorite(existFav.id);
-                            justAddedFavId = "";
-                            renderSqlHistoryPop(true);
-                            syncSqlFavBtnState();
-                            setStatus("已取消收藏。", false);
-                        } else {
-                            var added = addSqlFavorite(sSql, "");
-                            justAddedFavId = added ? added.id : "";
-                            renderSqlHistoryPop(true);
-                            syncSqlFavBtnState();
-                            bumpFavTabBadge();
-                            setStatus("已收藏，切到「收藏」页签可以直接写备注。", false);
-                            if (justAddedFavId) {
-                                var newCard = document.getElementById("sql-history-pop")
-                                    .querySelector(".sql-fav-item[data-fav-id=\"" + justAddedFavId + "\"]");
-                                if (newCard && typeof newCard.scrollIntoView === "function") {
-                                    newCard.scrollIntoView({ block: "nearest" });
-                                }
-                                setTimeout(function () { justAddedFavId = ""; }, 1600);
-                            }
-                        }
+                if (act === "toggle-star") {
+                    var idx = Number(actEl.getAttribute("data-idx"));
+                    var sSql = lastSqlHistoryList[idx];
+                    if (sSql == null) return;
+                    flushFavNoteDraft();
+                    var existFav = findSqlFavorite(sSql);
+                    if (existFav) {
+                        removeSqlFavorite(existFav.id);
+                        setStatus("已取消收藏。", false);
+                    } else {
+                        addSqlFavorite(sSql, "");
+                        setStatus("已收藏，可到「收藏」页签写备注。", false);
                     }
+                    renderSqlHubList(true);
+                    syncSqlFavBtnState();
                     return;
                 }
-                var itemBtn = e.target.closest(".sql-history-item");
-                if (itemBtn) {
-                    var idx = Number(itemBtn.getAttribute("data-idx"));
-                    var raw = lastSqlHistoryList[idx];
-                    if (raw != null) {
-                        flushFavNoteDraft();
-                        document.getElementById("sql-input").value = raw;
-                        syncSqlFavBtnState();
-                        closeSqlHistoryPop();
-                    }
-                    return;
-                }
-                var pageBtn = e.target.closest(".sql-history-page-btn");
-                if (!pageBtn || pageBtn.disabled) return;
-                var act = pageBtn.getAttribute("data-act");
-                var totalPages = Math.max(1, Math.ceil(lastSqlHistoryList.length / SQL_HISTORY_PAGE_SIZE));
-                if (act === "prev" && sqlHistoryPage > 1) {
-                    sqlHistoryPage--;
-                } else if (act === "next" && sqlHistoryPage < totalPages) {
-                    sqlHistoryPage++;
-                } else {
-                    return;
-                }
-                renderSqlHistoryPop();
             });
             document.getElementById("sql-history-pop").addEventListener("input", function (e) {
-                var noteInput = e.target.closest(".sql-fav-note-input");
+                if (e.target.classList.contains("sql-hub-search-input")) {
+                    sqlPopQuery = e.target.value;
+                    renderSqlHubList(false);
+                    return;
+                }
+                var noteInput = e.target.closest(".sql-hub-note-input");
                 if (!noteInput) return;
                 // 只记草稿，不写 localStorage：避免每敲一个字就落盘，也避免打断输入法
                 favNoteDraft = noteInput.value;
                 autosizeFavNoteInput(noteInput);
             });
+            document.getElementById("sql-history-pop").addEventListener("search", function (e) {
+                if (!e.target.classList.contains("sql-hub-search-input")) return;
+                sqlPopQuery = e.target.value;
+                renderSqlHubList(false);
+            });
             document.getElementById("sql-history-pop").addEventListener("keydown", function (e) {
-                var noteInput = e.target.closest(".sql-fav-note-input");
+                var noteInput = e.target.closest(".sql-hub-note-input");
                 if (noteInput) {
-                    if (e.key === "Enter" && !e.shiftKey) {
+                    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
                         e.preventDefault();
                         e.stopPropagation();
                         commitFavNoteEdit();
@@ -8013,10 +7963,24 @@
                         cancelFavNoteEdit();
                         return;
                     }
+                    return;
                 }
                 if (e.key === "Escape") {
+                    if (e.target.classList.contains("sql-hub-search-input") && e.target.value) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        e.target.value = "";
+                        sqlPopQuery = "";
+                        renderSqlHubList(false);
+                        return;
+                    }
                     closeSqlHistoryPop();
                 }
+            });
+            document.addEventListener("keydown", function (e) {
+                if (e.key !== "Escape" || e.defaultPrevented) return;
+                var pop = document.getElementById("sql-history-pop");
+                if (pop && pop.classList.contains("show")) closeSqlHistoryPop();
             });
             document.getElementById("sql-fav-btn").addEventListener("click", function (e) {
                 e.stopPropagation();
@@ -8027,17 +7991,15 @@
                 }
                 var exist = findSqlFavorite(sql);
                 if (exist) {
-                    // 已收藏：直接打开它的备注，方便补充说明
-                    openSqlHistoryPopFor(exist.id, true);
-                    setStatus("这条 SQL 已收藏，改完备注按 Enter 或点「保存」。", false);
+                    openSqlHistoryPopFor(exist.id, false);
+                    setStatus("已在收藏中，可编辑备注或取消收藏。", false);
                     return;
                 }
-                var item = addSqlFavorite(sql, "");
-                justAddedFavId = item ? item.id : "";
+                addSqlFavorite(sql, "");
                 syncSqlFavBtnState();
-                openSqlHistoryPopFor(item && item.id, true);
-                setStatus("已收藏，补一句备注就知道它是干嘛的了。", false);
-                setTimeout(function () { justAddedFavId = ""; }, 1600);
+                var pop = document.getElementById("sql-history-pop");
+                if (pop && pop.classList.contains("show")) renderSqlHubList(true);
+                setStatus("已收藏。再点「★ 已收藏」可写备注或管理收藏。", false);
             });
             document.getElementById("result-wrap").addEventListener("mousedown", function (e) {
                 if (e.button !== 0) return;
