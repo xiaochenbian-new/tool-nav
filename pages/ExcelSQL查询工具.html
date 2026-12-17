@@ -1934,7 +1934,7 @@
             const ZH_COLLATOR = new Intl.Collator("zh-CN", { numeric: true, sensitivity: "base" });
             let currentSumText = "";
             let leftCollapsed = false;
-            let rangeSelection = null; // { mode:'row'|'col'|'headerCol', col?:string, start?:number, end?:number, indices?:number[] }
+            let rangeSelection = null; // { mode:'row'|'col'|'headerCol', col?:string, colEnd?:string, start?:number, end?:number, indices?:number[] }
             let headerColAnchor = null; // Shift 连选锚点（列下标）
             let activeFilterAnchor = null;
             /** 用于区分「拖选文字」与「单击」：拖选结束不打断选区，单击行号等仍要响应。 */
@@ -7179,12 +7179,29 @@
             function updateRangeSelectionFromClick(mode, rowIndex, colName, shiftKey) {
                 var idx = Number(rowIndex || 0);
                 if (!idx) return;
-                if (!shiftKey || !rangeSelection || rangeSelection.mode !== mode || (mode === "col" && rangeSelection.col !== colName)) {
-                    rangeSelection = { mode: mode, col: mode === "col" ? colName : "", start: idx, end: idx };
+                if (!shiftKey || !rangeSelection || rangeSelection.mode !== mode) {
+                    rangeSelection = mode === "col"
+                        ? { mode: mode, col: colName, colEnd: colName, start: idx, end: idx }
+                        : { mode: mode, col: "", start: idx, end: idx };
                 } else {
                     rangeSelection.end = idx;
+                    // 单元格连选：允许横向跨列，形成矩形选区
+                    if (mode === "col") rangeSelection.colEnd = colName;
                 }
                 refreshSelectionHighlight();
+            }
+
+            /** 当前单元格选区覆盖的列名（按表格列顺序，支持跨列矩形选区）。 */
+            function getSelectedCellColumnNames() {
+                if (!rangeSelection || rangeSelection.mode !== "col") return [];
+                var cols = currentCols || [];
+                var a = cols.indexOf(rangeSelection.col);
+                var b = cols.indexOf(rangeSelection.colEnd || rangeSelection.col);
+                if (a < 0) return rangeSelection.col ? [rangeSelection.col] : [];
+                if (b < 0) b = a;
+                var lo = Math.min(a, b);
+                var hi = Math.max(a, b);
+                return cols.slice(lo, hi + 1);
             }
 
             /** 点击表头选中整列；Shift 连选；Ctrl/⌘ 单击多选（类 Excel）。 */
@@ -7327,11 +7344,15 @@
                     return lines.join("\n");
                 }
                 if (rangeSelection.mode === "col") {
-                    if (withHeader) lines.push(rangeSelection.col);
+                    var selCols = getSelectedCellColumnNames();
+                    if (!selCols.length) return "";
+                    if (withHeader) lines.push(selCols.join("\t"));
                     for (var j = start; j <= end; j++) {
                         var row2 = currentViewRows[j - 1];
                         if (!row2) continue;
-                        lines.push(String(formatCellForDisplay(row2[rangeSelection.col])));
+                        lines.push(selCols.map(function (c) {
+                            return String(formatCellForDisplay(row2[c]));
+                        }).join("\t"));
                     }
                     return lines.join("\n");
                 }
@@ -7405,6 +7426,14 @@
 
             function buildCopyTextHeadersOnly() {
                 if (!currentCols.length) return "";
+                if (rangeSelection && rangeSelection.mode === "col") {
+                    var selCols = getSelectedCellColumnNames();
+                    if (selCols.length) return selCols.join("\t");
+                }
+                if (rangeSelection && rangeSelection.mode === "headerCol") {
+                    var hCols = getSelectedHeaderColNames();
+                    if (hCols.length) return hCols.join("\t");
+                }
                 return currentCols.join("\t");
             }
 
@@ -7471,6 +7500,8 @@
                 var headerColSet = {};
                 headerCols.forEach(function (c) { headerColSet[c] = true; });
                 var allColsSelected = headerCols.length > 0 && headerCols.length === (currentCols || []).length;
+                var cellColSet = {};
+                getSelectedCellColumnNames().forEach(function (c) { cellColSet[c] = true; });
 
                 var rownoHead = wrap.querySelector("thead th.rowno-col");
                 if (rownoHead) rownoHead.classList.toggle("col-selected", allColsSelected);
@@ -7492,7 +7523,7 @@
                     var col = td.getAttribute("data-col") || "";
                     var onColRange = !!rangeSelection
                         && rangeSelection.mode === "col"
-                        && col === rangeSelection.col
+                        && !!cellColSet[col]
                         && idx >= start
                         && idx <= end;
                     var onHeaderCol = !!headerColSet[col];
@@ -9550,7 +9581,7 @@
                 copyMenuState = { type: "selection", col: "" };
                 if (!rangeSelection) return;
                 showCopyMenu(e.clientX, e.clientY, {
-                    includeHeaderAction: rangeSelection.mode === "row" || rangeSelection.mode === "headerCol",
+                    includeHeaderAction: rangeSelection.mode === "row" || rangeSelection.mode === "headerCol" || rangeSelection.mode === "col",
                     includeInsertSql: canInsertSql
                 });
             });
