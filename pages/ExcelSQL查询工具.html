@@ -334,10 +334,44 @@
                 cursor: pointer;
                 white-space: pre-wrap;
                 word-break: break-all;
+            }
+            .sql-hub-sql.is-clamped {
                 max-height: 4.8em;
                 overflow: hidden;
             }
             .sql-hub-sql:hover { color: #1d4ea8; }
+            .sql-hub-expand {
+                display: inline-block;
+                margin-top: 5px;
+                padding: 0 7px;
+                border: 0;
+                border-radius: 5px;
+                background: #eef3ff;
+                color: #2559b8;
+                font-family: inherit;
+                font-size: 12px;
+                line-height: 20px;
+                cursor: pointer;
+            }
+            .sql-hub-expand:hover { background: #e0ebff; }
+            .sql-hub-expand[hidden] { display: none; }
+            .sql-hub-hit {
+                background: #ffe58f;
+                color: inherit;
+                border-radius: 2px;
+                padding: 0 1px;
+            }
+            .sql-hub-summary {
+                margin-bottom: 8px;
+                padding: 5px 9px;
+                border-radius: 7px;
+                background: #f4f8ff;
+                color: #5d6f92;
+                font-size: 12px;
+                line-height: 1.5;
+            }
+            .sql-hub-summary b { color: #1d4ea8; }
+            .sql-hub-summary span { margin-left: 6px; color: #8b9ab5; }
             .sql-hub-foot {
                 display: flex;
                 align-items: center;
@@ -1744,7 +1778,7 @@
                     <label for="sql-input" class="label-inline">
                         <span>SQL 语句</span>
                         <button id="sql-help-btn" class="help-icon-btn" type="button" title="查看 MySQL 常用函数">!</button>
-                        <button id="sql-history-btn" class="help-icon-btn" type="button" title="收藏的 SQL 与最近执行记录（最近最多 30 条）" aria-label="收藏与最近执行的 SQL">
+                        <button id="sql-history-btn" class="help-icon-btn" type="button" title="收藏的 SQL 与最近执行记录（最近最多 200 条）" aria-label="收藏与最近执行的 SQL">
                             <svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6a6 6 0 1 1 6 6v-2h2v2a8 8 0 1 0-2.343-5.657L13 3zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/></svg>
                         </button>
                         <button id="sql-beautify-btn" class="help-icon-btn sql-beautify-btn" type="button" title="美化 SQL 语句">美化</button>
@@ -1909,7 +1943,8 @@
             let copyMenuState = { type: "selection", col: "" };
             let lastSqlHistoryList = [];
             const SQL_HISTORY_KEY = "excelSqlQueryHistoryV1";
-            const SQL_HISTORY_MAX = 30;
+            // 历史容量放宽到 200 条（只保留去重后的最近记录，收藏单独存储不受影响）
+            const SQL_HISTORY_MAX = 200;
             /** 收藏的 SQL 单独存，不受「最近 30 条」滚动淘汰影响。 */
             const SQL_FAVORITE_KEY = "excelSqlFavoritesV1";
             let lastSqlFavoriteList = [];
@@ -2565,6 +2600,93 @@
                     .toLowerCase();
             }
 
+            /**
+             * 把搜索框内容拆成关键词（空格分隔，支持 "带空格短语"），
+             * 每个关键词生成一个「空白宽松」的正则：SQL 里的换行/多空格也能匹配。
+             */
+            function parseSqlSearchTokens(query) {
+                var raw = String(query || "").trim();
+                if (!raw) return [];
+                var words = [];
+                var re = /"([^"]+)"|(\S+)/g;
+                var m;
+                while ((m = re.exec(raw)) !== null) {
+                    var t = String(m[1] || m[2] || "").trim();
+                    if (t) words.push(t);
+                }
+                return words.map(function (w) {
+                    var parts = w.split(/\s+/).map(function (part) {
+                        return part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+                    });
+                    return { raw: w, re: new RegExp(parts.join("\\s+"), "gi") };
+                });
+            }
+
+            /** 多个关键词需同时命中（AND），大小写不敏感 */
+            function sqlMatchesQuery(text, tokens) {
+                if (!tokens || !tokens.length) return true;
+                var hay = String(text == null ? "" : text);
+                for (var i = 0; i < tokens.length; i++) {
+                    tokens[i].re.lastIndex = 0;
+                    if (!tokens[i].re.test(hay)) return false;
+                }
+                return true;
+            }
+
+            /** 高亮命中关键词：先按原文定位区间（空白宽松），合并重叠后再转义拼接 HTML */
+            function highlightSqlHtml(text, tokens) {
+                var src = String(text == null ? "" : text);
+                if (!tokens || !tokens.length) return escapeHtml(src);
+                var ranges = [];
+                tokens.forEach(function (t) {
+                    t.re.lastIndex = 0;
+                    var m;
+                    while ((m = t.re.exec(src)) !== null) {
+                        if (!m[0].length) { t.re.lastIndex++; continue; }
+                        ranges.push([m.index, m.index + m[0].length]);
+                    }
+                });
+                if (!ranges.length) return escapeHtml(src);
+                ranges.sort(function (a, b) { return a[0] - b[0] || b[1] - a[1]; });
+                var merged = [];
+                ranges.forEach(function (r) {
+                    var last = merged[merged.length - 1];
+                    if (last && r[0] <= last[1]) last[1] = Math.max(last[1], r[1]);
+                    else merged.push([r[0], r[1]]);
+                });
+                var out = "";
+                var pos = 0;
+                merged.forEach(function (r) {
+                    if (r[0] > pos) out += escapeHtml(src.slice(pos, r[0]));
+                    out += "<mark class=\"sql-hub-hit\">" + escapeHtml(src.slice(r[0], r[1])) + "</mark>";
+                    pos = r[1];
+                });
+                if (pos < src.length) out += escapeHtml(src.slice(pos));
+                return out;
+            }
+
+            function renderSqlHubSearchSummary(tokens, matched, total) {
+                if (!tokens || !tokens.length) return "";
+                return "<div class=\"sql-hub-summary\">匹配 <b>" + matched + "</b> / 共 " + total
+                    + " 条<span>· 多个关键词用空格分隔，需同时包含</span></div>";
+            }
+
+            /** 长 SQL 默认折叠 3 行，超出时显示「展开全部」 */
+            function decorateSqlHubOverflow(root) {
+                if (!root) return;
+                var els = root.querySelectorAll(".sql-hub-sql");
+                for (var i = 0; i < els.length; i++) {
+                    var el = els[i];
+                    el.classList.remove("is-clamped");
+                    var lh = parseFloat(window.getComputedStyle(el).lineHeight) || 20;
+                    if (el.scrollHeight > lh * 3 + 2) {
+                        el.classList.add("is-clamped");
+                        var btn = el.parentNode ? el.parentNode.querySelector(".sql-hub-expand") : null;
+                        if (btn) btn.hidden = false;
+                    }
+                }
+            }
+
             function saveSqlHistoryItem(text) {
                 var raw = String(text || "").trim();
                 if (!raw) return;
@@ -2577,7 +2699,15 @@
                 try {
                     localStorage.setItem(SQL_HISTORY_KEY, JSON.stringify(arr));
                 } catch (err) {
-                    // ignore quota / private mode
+                    // 容量不足时逐步减半重试，尽量多保留记录，不整批丢失
+                    var keep = arr.length;
+                    while (keep > 1) {
+                        keep = Math.floor(keep / 2);
+                        try {
+                            localStorage.setItem(SQL_HISTORY_KEY, JSON.stringify(arr.slice(0, keep)));
+                            break;
+                        } catch (err2) { /* keep shrinking */ }
+                    }
                 }
             }
 
@@ -2870,13 +3000,14 @@
                     + "</div></div>";
             }
 
-            function renderSqlHubFavCard(item) {
+            function renderSqlHubFavCard(item, tokens) {
                 var id = escapeHtml(item.id);
                 var editing = editingFavId === item.id;
                 var pulse = sqlPopHighlightId === item.id ? " is-hit" : "";
                 var note = String(item.note || "").trim();
                 var sqlBtn = "<button type=\"button\" class=\"sql-hub-sql\" data-act=\"fill-fav\" data-id=\""
-                    + id + "\" title=\"点击填入 SQL 语句框\">" + escapeHtml(item.sql) + "</button>";
+                    + id + "\" title=\"点击填入 SQL 语句框\">" + highlightSqlHtml(item.sql, tokens) + "</button>"
+                    + "<button type=\"button\" class=\"sql-hub-expand\" data-act=\"toggle-sql-expand\" hidden>展开全部</button>";
                 if (editing) {
                     return "<div class=\"sql-hub-item is-fav" + pulse + "\" data-fav-id=\"" + id + "\">"
                         + "<div class=\"sql-hub-main\">" + sqlBtn + renderSqlHubNoteEditor() + "</div>"
@@ -2897,12 +3028,13 @@
                     + "</div></div></div></div>";
             }
 
-            function renderSqlHubHistoryCard(sql, idx, isFav) {
+            function renderSqlHubHistoryCard(sql, idx, isFav, tokens) {
                 return "<div class=\"sql-hub-item" + (isFav ? " is-fav" : "") + "\">"
                     + "<div class=\"sql-hub-row\">"
                     + "<div class=\"sql-hub-main\">"
                     + "<button type=\"button\" class=\"sql-hub-sql\" data-act=\"fill-history\" data-idx=\"" + idx
-                    + "\" title=\"点击填入 SQL 语句框\">" + escapeHtml(sql) + "</button>"
+                    + "\" title=\"点击填入 SQL 语句框\">" + highlightSqlHtml(sql, tokens) + "</button>"
+                    + "<button type=\"button\" class=\"sql-hub-expand\" data-act=\"toggle-sql-expand\" hidden>展开全部</button>"
                     + "</div>"
                     + "<button type=\"button\" class=\"sql-hub-star" + (isFav ? " is-fav" : "")
                     + "\" data-act=\"toggle-star\" data-idx=\"" + idx + "\" title=\""
@@ -2919,13 +3051,13 @@
                         + "<div>写一条 SQL 后点语句框上方的「☆ 收藏」；<br>也可以在「最近」页签点右侧的 ☆ 收藏常用语句。</div>"
                         + "</div>";
                 }
-                var q = sqlPopQuery.trim().toLowerCase();
+                var tokens = parseSqlSearchTokens(sqlPopQuery);
                 var items = lastSqlFavoriteList.filter(function (x) {
-                    if (!q) return true;
-                    return (x.sql + " " + (x.note || "")).toLowerCase().indexOf(q) !== -1;
+                    return sqlMatchesQuery(x.sql + " " + (x.note || ""), tokens);
                 });
                 if (!items.length) return sqlHubSearchEmptyHtml();
-                return items.map(renderSqlHubFavCard).join("");
+                return renderSqlHubSearchSummary(tokens, items.length, lastSqlFavoriteList.length)
+                    + items.map(function (it) { return renderSqlHubFavCard(it, tokens); }).join("");
             }
 
             function renderHistoryListHtml() {
@@ -2936,19 +3068,21 @@
                         + "<div>SQL 执行成功后会自动记入这里，最多保留 " + SQL_HISTORY_MAX + " 条；点右侧 ☆ 可收藏。</div>"
                         + "</div>";
                 }
-                var q = sqlPopQuery.trim().toLowerCase();
+                var tokens = parseSqlSearchTokens(sqlPopQuery);
                 var favKeys = {};
                 lastSqlFavoriteList.forEach(function (f) {
                     favKeys[normalizeSqlHistoryDedupKey(f.sql)] = true;
                 });
                 var html = "";
+                var matched = 0;
                 lastSqlHistoryList.forEach(function (sql, idx) {
-                    if (q && sql.toLowerCase().indexOf(q) === -1) return;
+                    if (!sqlMatchesQuery(sql, tokens)) return;
+                    matched++;
                     var fav = !!favKeys[normalizeSqlHistoryDedupKey(sql)];
-                    html += renderSqlHubHistoryCard(sql, idx, fav);
+                    html += renderSqlHubHistoryCard(sql, idx, fav, tokens);
                 });
                 if (!html) return sqlHubSearchEmptyHtml();
-                return html;
+                return renderSqlHubSearchSummary(tokens, matched, lastSqlHistoryList.length) + html;
             }
 
             function renderSqlHubShell() {
@@ -2971,7 +3105,7 @@
                     + "</div>"
                     + "<label class=\"sql-hub-search\"><span class=\"ico\">"
                     + "<svg width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path fill=\"currentColor\" d=\"M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z\"/></svg>"
-                    + "</span><input class=\"sql-hub-search-input\" type=\"search\" placeholder=\"搜索 SQL 或备注\" autocomplete=\"off\"></label>"
+                    + "</span><input class=\"sql-hub-search-input\" type=\"search\" placeholder=\"搜索 SQL 或备注，空格分隔多关键词\" autocomplete=\"off\"></label>"
                     + "</div>"
                     + "<div class=\"sql-hub-body\" id=\"sql-hub-body\"></div>";
                 renderSqlHubList(false);
@@ -3002,6 +3136,7 @@
                 if (!body) return;
                 var scrollTop = keepScroll ? body.scrollTop : 0;
                 body.innerHTML = active === "fav" ? renderFavListHtml() : renderHistoryListHtml();
+                decorateSqlHubOverflow(body);
                 body.scrollTop = scrollTop;
             }
 
@@ -9118,6 +9253,14 @@
                     var fav = lastSqlFavoriteList.find(function (x) { return x.id === favId; });
                     if (!fav) fav = findSqlFavoriteById(favId);
                     if (fav) fillSqlFromHub(fav.sql, "已填入收藏的 SQL，可直接执行。");
+                    return;
+                }
+                if (act === "toggle-sql-expand") {
+                    var sqlEl = actEl.parentNode ? actEl.parentNode.querySelector(".sql-hub-sql") : null;
+                    if (sqlEl) {
+                        var clamped = sqlEl.classList.toggle("is-clamped");
+                        actEl.textContent = clamped ? "展开全部" : "收起";
+                    }
                     return;
                 }
                 if (act === "fill-history") {
