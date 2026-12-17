@@ -4094,7 +4094,7 @@
                 var headers = node.headers.filter(function (h) { return h.enabled !== false && h.key; });
                 return headers.map(function (h) {
                     var comment = h.desc ? " // " + h.desc : "";
-                    return pad + "'" + escapeJsString(h.key) + "': " + textToJsExpr(h.value, opts) + comment;
+                    return pad + "'" + escapeJsString(h.key) + "': " + textToJsExpr(h.value, opts) + "," + comment;
                 });
             }
 
@@ -4131,13 +4131,13 @@
                 var pad = " ".repeat(indent);
                 var lines = [];
                 var url = buildUrlExpr(node, opts);
-                var hdrLines = buildHeaderLines(node, opts, indent + 2);
+                var hdrLines = buildHeaderLines(node, opts, indent + 4);
                 var body = buildBodyExpr(node, opts);
                 lines.push(pad + "var _res = await fetch(" + url + ", {");
                 lines.push(pad + "  method: '" + node.method + "',");
                 if (hdrLines.length) {
                     lines.push(pad + "  headers: {");
-                    hdrLines.forEach(function (l) { lines.push(l + ","); });
+                    hdrLines.forEach(function (l) { lines.push(l); });
                     lines.push(pad + "  },");
                 }
                 if (body) lines.push(pad + "  body: " + body);
@@ -4157,7 +4157,7 @@
                 lines.push(pad + "  method: '" + node.method + "',");
                 if (hdrLines.length) {
                     lines.push(pad + "  headers: {");
-                    hdrLines.forEach(function (l) { lines.push(l + ","); });
+                    hdrLines.forEach(function (l) { lines.push(l); });
                     lines.push(pad + "  },");
                 }
                 if (body) lines.push(pad + "  body: " + body);
@@ -4220,15 +4220,15 @@
                 var pad = " ".repeat(indent);
                 var lines = [];
                 var url = buildUrlExpr(node, opts);
-                var hdrLines = buildHeaderLines(node, opts, indent + 2);
+                var hdrLines = buildHeaderLines(node, opts, indent + 4);
                 var body = buildBodyExpr(node, opts);
                 lines.push(pad + "var " + resultVar + " = await $.ajax({");
                 lines.push(pad + "  url: " + url + ",");
-                lines.push(pad + "  method: '" + node.method + "',");
+                lines.push(pad + "  type: '" + node.method + "',");
                 lines.push(pad + "  dataType: 'json',");
                 if (hdrLines.length) {
                     lines.push(pad + "  headers: {");
-                    hdrLines.forEach(function (l) { lines.push(l + ","); });
+                    hdrLines.forEach(function (l) { lines.push(l); });
                     lines.push(pad + "  },");
                 }
                 if (body) lines.push(pad + "  data: " + body + ",");
@@ -4241,15 +4241,15 @@
                 var pad = " ".repeat(indent);
                 var lines = [];
                 var url = buildUrlExpr(node, opts);
-                var hdrLines = buildHeaderLines(node, opts, indent + 2);
+                var hdrLines = buildHeaderLines(node, opts, indent + 4);
                 var body = buildBodyExpr(node, opts);
                 lines.push(pad + "return $.ajax({");
                 lines.push(pad + "  url: " + url + ",");
-                lines.push(pad + "  method: '" + node.method + "',");
+                lines.push(pad + "  type: '" + node.method + "',");
                 lines.push(pad + "  dataType: 'json',");
                 if (hdrLines.length) {
                     lines.push(pad + "  headers: {");
-                    hdrLines.forEach(function (l) { lines.push(l + ","); });
+                    hdrLines.forEach(function (l) { lines.push(l); });
                     lines.push(pad + "  },");
                 }
                 if (body) lines.push(pad + "  data: " + body + ",");
@@ -4261,7 +4261,7 @@
             function emitAxiosNodeAsync(node, opts, indent, resultVar) {
                 var pad = " ".repeat(indent);
                 var lines = [];
-                var hdrLines = buildHeaderLines(node, opts, indent + 2);
+                var hdrLines = buildHeaderLines(node, opts, indent + 4);
                 var body = buildBodyExpr(node, opts);
                 var qs = node.queryParams.filter(function (p) { return p.enabled !== false && p.key; });
                 lines.push(pad + "var _ax = await axios({");
@@ -4269,7 +4269,7 @@
                 lines.push(pad + "  method: '" + node.method + "',");
                 if (hdrLines.length) {
                     lines.push(pad + "  headers: {");
-                    hdrLines.forEach(function (l) { lines.push(l + ","); });
+                    hdrLines.forEach(function (l) { lines.push(l); });
                     lines.push(pad + "  },");
                 }
                 if (qs.length) {
@@ -4289,7 +4289,7 @@
             function emitAxiosNodePromise(node, opts, indent, resultVar) {
                 var pad = " ".repeat(indent);
                 var lines = [];
-                var hdrLines = buildHeaderLines(node, opts, indent + 2);
+                var hdrLines = buildHeaderLines(node, opts, indent + 4);
                 var body = buildBodyExpr(node, opts);
                 var qs = node.queryParams.filter(function (p) { return p.enabled !== false && p.key; });
                 lines.push(pad + "return axios({");
@@ -4297,7 +4297,7 @@
                 lines.push(pad + "  method: '" + node.method + "',");
                 if (hdrLines.length) {
                     lines.push(pad + "  headers: {");
-                    hdrLines.forEach(function (l) { lines.push(l + ","); });
+                    hdrLines.forEach(function (l) { lines.push(l); });
                     lines.push(pad + "  },");
                 }
                 if (qs.length) {
