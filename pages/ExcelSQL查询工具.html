@@ -9406,6 +9406,13 @@
             });
             document.getElementById("result-wrap").addEventListener("mousedown", function (e) {
                 if (e.button !== 0) return;
+                // Shift 连选时禁止浏览器原生文字选区：否则会在无关行列出现蓝色高亮文字
+                if (e.shiftKey && e.target.closest && e.target.closest("td.data-cell, td.rowno-col, thead th")) {
+                    e.preventDefault();
+                    clearWindowTextSelection();
+                    resetResultTextDragGesture();
+                    return;
+                }
                 resultTextDragGesture = { active: true, moved: false, x: e.clientX, y: e.clientY };
             });
             document.addEventListener("mousemove", function (e) {
