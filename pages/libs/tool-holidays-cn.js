@@ -1,7 +1,8 @@
 (function (global) {
     "use strict";
 
-    /** 国务院公布的放假 / 调休安排（2024–2027） */
+    /* YEAR_PLANS_START */
+    /** 国务院公布的放假 / 调休安排（2024–2027，由 scripts/update-holidays.mjs 自动维护） */
     var YEAR_PLANS = {
         2024: {
             holidays: [
@@ -51,6 +52,7 @@
             workdays: ["2027-01-31", "2027-02-14", "2027-05-08", "2027-09-26", "2027-10-09"]
         }
     };
+    /* YEAR_PLANS_END */
 
     var DAY_MAP = {};
 

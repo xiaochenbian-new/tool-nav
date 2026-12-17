@@ -1,0 +1,63 @@
+name: Update CN holiday data
+
+# 每周一自动检查 holiday-cn 是否已发布新一年的放假安排（国务院一般每年 11 月发布次年安排）。
+# 只有数据真的变化时才提交，并同步 main（测试）与 production（生产）两个分支。
+# 也可在 Actions → 本工作流 → Run workflow 手动触发。
+on:
+  schedule:
+    - cron: "0 2 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: update-holidays
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Update holiday data
+        id: update
+        run: |
+          node scripts/update-holidays.mjs
+          if git status --porcelain | grep -q .; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Commit and push main + production
+        if: steps.update.outputs.changed == 'true'
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add pages/libs/tool-holidays-cn.js "pages/日历工具.html" index.html
+          git commit -m "chore(日历): 自动更新法定节假日数据"
+          git push origin main
+          git checkout production
+          git merge --ff-only main
+          git push origin production
+          git checkout main
+
+      # GITHUB_TOKEN 推送不会触发其他 push 工作流，这里手动派发测试站部署
+      - name: Trigger GH Pages deploy (test)
+        if: steps.update.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy-pages.yml --ref main
