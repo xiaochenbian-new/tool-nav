@@ -6536,10 +6536,32 @@
                 resultTextDragGesture.moved = false;
             }
 
+            /** 结果区当前拖选中的纯文本（没有选区或选区不在结果区时返回空串）。 */
+            function getResultTextSelection() {
+                var sel = window.getSelection ? window.getSelection() : null;
+                if (!sel || sel.isCollapsed || sel.rangeCount < 1) return "";
+                var wrap = document.getElementById("result-wrap");
+                if (!wrap) return "";
+                // 起点在结果区内即视为结果文本选区（可向外拖出表格边界）
+                if (!sel.anchorNode || !wrap.contains(sel.anchorNode)) return "";
+                return String(sel.toString() || "");
+            }
+
+            /** 取消单击产生的单元格/行/列选区并去掉底色（拖选文字时调用）。 */
+            function clearResultRangeSelection() {
+                if (!rangeSelection) return false;
+                rangeSelection = null;
+                headerColAnchor = null;
+                refreshSelectionHighlight();
+                return true;
+            }
+
             /** 仅当本次是拖选文字手势时，才忽略单击选中逻辑。 */
             function shouldIgnoreClickForTextDrag() {
                 var ignore = !!resultTextDragGesture.moved && hasTextDragSelection();
                 resetResultTextDragGesture();
+                // 拖选了文字：之前单击留下的单元格选区一律作废，避免复制到旧选区
+                if (ignore) clearResultRangeSelection();
                 return ignore;
             }
 
@@ -9387,11 +9409,14 @@
                 resultTextDragGesture = { active: true, moved: false, x: e.clientX, y: e.clientY };
             });
             document.addEventListener("mousemove", function (e) {
-                if (!resultTextDragGesture.active || resultTextDragGesture.moved) return;
-                if (Math.abs(e.clientX - resultTextDragGesture.x) > 4
-                    || Math.abs(e.clientY - resultTextDragGesture.y) > 4) {
+                if (!resultTextDragGesture.active) return;
+                if (!resultTextDragGesture.moved) {
+                    if (Math.abs(e.clientX - resultTextDragGesture.x) <= 4
+                        && Math.abs(e.clientY - resultTextDragGesture.y) <= 4) return;
                     resultTextDragGesture.moved = true;
                 }
+                // 拖选文字一开始就取消上一次单击的选区与底色
+                if (rangeSelection && getResultTextSelection()) clearResultRangeSelection();
             });
             document.addEventListener("mouseup", function () {
                 resultTextDragGesture.active = false;
@@ -9485,6 +9510,13 @@
                 const dataCell = e.target.closest("td.data-cell");
                 if (!theadTh && !rowNoCell && !dataCell) return;
                 e.preventDefault();
+                // 拖选文本优先：右键复制的是当前看到的高亮文字，而不是之前单击的单元格选区
+                var draggedText = getResultTextSelection();
+                if (draggedText) {
+                    copyMenuState = { type: "text", col: "" };
+                    showCopyMenu(e.clientX, e.clientY, {});
+                    return;
+                }
                 var canInsertSql = !!(
                     rangeSelection
                     && (rangeSelection.mode === "row" || rangeSelection.mode === "col")
@@ -9519,6 +9551,14 @@
                 var actBtn = e.target.closest("button[data-act]");
                 if (!actBtn) return;
                 var act = actBtn.getAttribute("data-act");
+                if (copyMenuState.type === "text") {
+                    if (act === "copy") {
+                        var selectedText = getResultTextSelection();
+                        if (selectedText) writeClipboardText(selectedText, "已复制选中文本");
+                    }
+                    hideCopyMenu();
+                    return;
+                }
                 if (act === "copy-insert-sql") {
                     var insertSql = buildInsertSqlFromSelection();
                     if (insertSql) {
