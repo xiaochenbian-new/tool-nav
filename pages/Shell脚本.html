@@ -395,7 +395,6 @@
 const SHELL_FORM_STORAGE_KEY = "shell_script_tool_form_v1";
 let modelCount = 1; // 跟踪模型的数量
 let scriptContent = ''; // 用于保存生成的脚本内容
-let allKeys = new Set(); // 存储所有配置项 key，用于去重校验
 
 function addModel() {
                 const modelsDiv = document.getElementById('models');
@@ -481,27 +480,27 @@ function addModel() {
                 scheduleAutoGenerate();
             }
 
-function checkDuplicateKey(input) {
-                const key = input.value.trim();
-                if (!key) return;
-
-                const allKeyInputs = document.querySelectorAll('.configKey');
-                let isDuplicate = false;
-
-                allKeyInputs.forEach(otherInput => {
-                    if (otherInput !== input) {
-                        const otherKey = otherInput.value.trim();
-                        if (otherKey === key) {
-                            isDuplicate = true;
-                        }
-                    }
+            /** 同一模型内重复 key 高亮；不同模型之间允许使用相同 key。 */
+            function refreshDuplicateKeyMarks(modelEl) {
+                if (!modelEl) return;
+                const inputs = Array.from(modelEl.querySelectorAll('.configKey'));
+                const counts = {};
+                inputs.forEach(inp => {
+                    const key = inp.value.trim();
+                    if (key) counts[key] = (counts[key] || 0) + 1;
                 });
+                inputs.forEach(inp => {
+                    const key = inp.value.trim();
+                    inp.classList.toggle('duplicate-key', !!key && counts[key] > 1);
+                });
+            }
 
-                if (isDuplicate) {
-                    input.classList.add('duplicate-key');
-                } else {
-                    input.classList.remove('duplicate-key');
-                }
+            function refreshAllDuplicateKeyMarks() {
+                document.querySelectorAll('.model-container').forEach(refreshDuplicateKeyMarks);
+            }
+
+            function checkDuplicateKey(input) {
+                refreshDuplicateKeyMarks(input && input.closest ? input.closest('.model-container') : null);
             }
 
             /** 根据处理方式切换分隔符输入框的显示：追加模式显示，覆盖模式隐藏 */
@@ -542,17 +541,6 @@ function generateScript() {
                 scriptContent += '# 功能: 按配置项逐条更新 properties 文件（覆盖或追加），不存在则新增\n';
                 scriptContent += '# ============================================================\n\n';
 
-                const allKeyInputs = document.querySelectorAll('.configKey');
-                const seenKeys = new Set();
-
-                // 检查是否有重复 key：静默收集问题，实时模式下不弹窗打断
-                allKeyInputs.forEach(inp => {
-                    const key = inp.value.trim();
-                    if (!key) return;
-                    if (seenKeys.has(key)) problems.push(`配置项 key「${key}」重复，请确保唯一`);
-                    seenKeys.add(key);
-                });
-
                 // 记录头部长度，用于判断是否存在有效模型内容
                 const headLen = scriptContent.length;
 
@@ -561,6 +549,17 @@ function generateScript() {
                 models.forEach(model => {
                     const configFilesInput = model.querySelector('input[id$="-configFiles"]');
                     const modelId = configFilesInput.id.split('-')[0];
+
+                    // 重复 key 校验按模型隔离：不同模型允许相同的配置 key
+                    const seenModelKeys = new Set();
+                    model.querySelectorAll('.configKey').forEach(inp => {
+                        const key = inp.value.trim();
+                        if (!key) return;
+                        if (seenModelKeys.has(key)) {
+                            problems.push(`模型 ${modelId}：配置项 key「${key}」重复，请确保同一模型内唯一`);
+                        }
+                        seenModelKeys.add(key);
+                    });
                     const configFiles = configFilesInput.value.split(',')
                         .map(file => file.trim())
                         .filter(file => file !== '')
@@ -868,28 +867,38 @@ function restoreShellForm() {
                         `;
                         modelsDiv.insertAdjacentHTML('beforeend', modelHtml);
                     });
+                    refreshAllDuplicateKeyMarks();
                 } catch (e) {
                     // Ignore restore errors.
                 }
             }
 
-document.addEventListener('input', function (e) {
+function isShellConfigField(t) {
+                return !!(t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT'));
+            }
+
+            /** 配置变化后自动保存并刷新生成结果（首次生成后同样实时更新，无需再点「生成」）。 */
+            function handleShellConfigChange(e) {
                 const t = e.target;
-                if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT')) {
-                    persistShellForm();
-                    scheduleAutoGenerate();
-                }
-            });
-document.addEventListener('change', function (e) {
-                const t = e.target;
-                if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT')) {
-                    persistShellForm();
-                    scheduleAutoGenerate();
-                }
-                if (t && t.classList && t.classList.contains('configMode')) {
+                if (!isShellConfigField(t)) return;
+                if (t.classList && t.classList.contains('configMode')) {
                     syncConfigItemMode(t.closest('.config-item'));
                 }
-            });
+                if (t.classList && t.classList.contains('configKey')) {
+                    refreshDuplicateKeyMarks(t.closest('.model-container'));
+                }
+                persistShellForm();
+                scheduleAutoGenerate();
+            }
+
+            document.addEventListener('input', handleShellConfigChange, true);
+            document.addEventListener('change', handleShellConfigChange, true);
+            document.addEventListener('compositionend', function (e) {
+                if (isShellConfigField(e.target)) {
+                    persistShellForm();
+                    scheduleAutoGenerate();
+                }
+            }, true);
 
 function getResultText() {
                 if (scriptContent && scriptContent.trim()) return scriptContent;
